@@ -5,20 +5,26 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Release signing is OPTIONAL and never stored in git:
+//  * local:  keystore/keystore.properties (storeFile, storePassword, keyAlias, keyPassword) next to keystore/<file>.jks
+//  * CI:     env SHOTSORT_KEYSTORE (path to .jks), SHOTSORT_STORE_PASSWORD, SHOTSORT_KEY_ALIAS, SHOTSORT_KEY_PASSWORD
+// Without either, assembleRelease / bundleRelease produce UNSIGNED outputs (sign them yourself).
 val keyProps = Properties().apply {
     val f = rootProject.file("keystore/keystore.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
+val envStore: String? = System.getenv("SHOTSORT_KEYSTORE")?.takeIf { it.isNotBlank() && file(it).exists() }
+val hasSigning = keyProps.isNotEmpty() || envStore != null
 
 android {
     namespace = "com.sorteragent.app"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.sorteragent.app"
+        applicationId = "app.shotsort"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 2
+        targetSdk = 36
+        versionCode = 200
         versionName = "2.0.0"
     }
 
@@ -29,6 +35,11 @@ android {
                 storePassword = keyProps.getProperty("storePassword")
                 keyAlias = keyProps.getProperty("keyAlias")
                 keyPassword = keyProps.getProperty("keyPassword")
+            } else if (envStore != null) {
+                storeFile = file(envStore)
+                storePassword = System.getenv("SHOTSORT_STORE_PASSWORD")
+                keyAlias = System.getenv("SHOTSORT_KEY_ALIAS")
+                keyPassword = System.getenv("SHOTSORT_KEY_PASSWORD")
             }
         }
     }
@@ -38,7 +49,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("release")
+            if (hasSigning) signingConfig = signingConfigs.getByName("release")
         }
     }
     splits {

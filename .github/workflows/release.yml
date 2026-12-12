@@ -1,0 +1,125 @@
+name: Release (Android + Windows + Linux)
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version (e.g. 2.0.0)'
+        required: false
+        default: '2.0.0'
+
+permissions:
+  contents: write
+
+env:
+  VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', github.event.inputs.version || '2.0.0') }}
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17', cache: gradle }
+      - uses: android-actions/setup-android@v3
+      - name: Unit tests
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew --no-daemon testDebugUnitTest
+      - name: Optional release key from repository secrets (never in git)
+        env:
+          KS_B64: ${{ secrets.SHOTSORT_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"; echo "SHOTSORT_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"; echo "Using upload key from secrets"; else echo "No signing secrets: building unsigned, APK gets a pilot signature below"; fi
+      - name: Build APK + AAB
+        working-directory: android
+        env:
+          SHOTSORT_STORE_PASSWORD: ${{ secrets.SHOTSORT_STORE_PASSWORD }}
+          SHOTSORT_KEY_ALIAS: ${{ secrets.SHOTSORT_KEY_ALIAS }}
+          SHOTSORT_KEY_PASSWORD: ${{ secrets.SHOTSORT_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon assembleRelease bundleRelease
+      - name: Collect + sign pilot APK if needed
+        run: |
+          set -e; mkdir -p dist
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1); AAB=$(ls android/app/build/outputs/bundle/release/*.aab | head -1)
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          if [[ "$APK" == *unsigned* ]]; then
+            keytool -genkeypair -keystore "$RUNNER_TEMP/pilot.jks" -storepass pilotpass -keypass pilotpass -alias pilot -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=ShotSort pilot build" -noprompt
+            "$BT/zipalign" -f -p 4 "$APK" "$RUNNER_TEMP/aligned.apk"
+            "$BT/apksigner" sign --ks "$RUNNER_TEMP/pilot.jks" --ks-pass pass:pilotpass --key-pass pass:pilotpass --out "dist/ShotSort-${VERSION}-android.apk" "$RUNNER_TEMP/aligned.apk"
+          else cp "$APK" "dist/ShotSort-${VERSION}-android.apk"; fi
+          "$BT/apksigner" verify "dist/ShotSort-${VERSION}-android.apk"
+          cp "$AAB" "dist/ShotSort-${VERSION}-android.aab"
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: dist/* }
+
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build exe
+        shell: powershell
+        run: |
+          $v = "$env:VERSION".TrimStart('v')
+          powershell -NoProfile -ExecutionPolicy Bypass -File windows\build-exe.ps1 -Version $v -Icon "$PWD\assets\shotsort-icon.ico" -Output "$PWD\dist\ShotSort-$env:VERSION-windows.exe"
+      - name: Smoke test
+        shell: powershell
+        run: |
+          $exe = ".\dist\ShotSort-$env:VERSION-windows.exe"
+          $out = & $exe --version; Write-Host $out
+          if ($out -notmatch '^ShotSort \d') { throw "bad --version output: $out" }
+          & $exe -DryRun -NoPrompt; if ($LASTEXITCODE -ne 0) { throw "dry run failed ($LASTEXITCODE)" }
+          & $exe -Clean -DryRun -NoPrompt; if ($LASTEXITCODE -ne 0) { throw "clean dry run failed" }
+          (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower() + "  ShotSort-$env:VERSION-windows.exe" | Set-Content -Encoding ascii "$exe.sha256"
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: dist/* }
+
+  build-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests (Python sorter + 48 cleaner guard tests)
+        run: |
+          for f in $(git ls-files '*.sh'); do bash -n "$f"; done
+          (cd linux && python3 -m unittest discover -s tests -v)
+          bash cleaner/tests/test_guards.sh
+      - name: Package
+        run: |
+          bash linux/package-linux.sh "${VERSION#v}" dist
+          cd dist && sha256sum ShotSort-*-linux.tar.gz > "ShotSort-${VERSION}-linux.tar.gz.sha256" && ls -la
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: dist/* }
+
+  release:
+    needs: [build-android, build-windows, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - name: Checksums
+        run: cd dist && rm -f *.sha256 && sha256sum ShotSort-* > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ShotSort ${{ github.ref_name }}
+          generate_release_notes: true
+          body: |
+            **ShotSort: File and media sorting toolkit + cleaner**
+
+            | Platform | Download |
+            |---|---|
+            | Android (pilot APK, install directly) | ShotSort-${{ github.ref_name }}-android.apk |
+            | Google Play (upload bundle) | ShotSort-${{ github.ref_name }}-android.aab |
+            | Windows (no install needed) | ShotSort-${{ github.ref_name }}-windows.exe |
+            | Linux (extract, run ./install.sh) | ShotSort-${{ github.ref_name }}-linux.tar.gz |
+
+            Zero user apps touched. 100% local by default. Verify downloads with SHA256SUMS.txt.
+          files: |
+            dist/ShotSort-*
+            dist/SHA256SUMS.txt

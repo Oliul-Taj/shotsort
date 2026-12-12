@@ -7,7 +7,14 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.sorteragent.app.R
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
@@ -29,21 +36,54 @@ class MainActivity : AppCompatActivity() {
         Notifications.createChannels(this)
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         if (!Prefs(this).onboarded) startActivity(Intent(this, OnboardingActivity::class.java))
+        buildShell()
         // refresh the screen when a run / Gemini pass finishes
         val wm = androidx.work.WorkManager.getInstance(this)
         for (name in listOf(Scheduler.RUN, Scheduler.AI)) wm.getWorkInfosForUniqueWorkLiveData(name).observe(this) { infos ->
-            if (infos.isNotEmpty() && infos.all { it.state.isFinished }) render()
+            if (infos.isNotEmpty() && infos.all { it.state.isFinished }) { if (tab == TAB_SORT) render() }
             else if (infos.any { it.state == androidx.work.WorkInfo.State.RUNNING }) statusView?.text = "Working… (see the notification for progress)"
         }
     }
 
     private var statusView: TextView? = null
+    private lateinit var content: FrameLayout
+    private var tab = TAB_SORT
+
+    private fun buildShell() {
+        val shell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content = FrameLayout(this)
+        shell.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        val nav = BottomNavigationView(this)
+        nav.menu.add(0, TAB_SORT, 0, "Sort").setIcon(R.drawable.ic_tab_sort)
+        nav.menu.add(0, TAB_CLEAN, 1, "Clean & Ad Shield").setIcon(R.drawable.ic_tab_shield)
+        nav.menu.add(0, TAB_SYSTEM, 2, "System").setIcon(R.drawable.ic_tab_system)
+        nav.labelVisibilityMode = com.google.android.material.navigation.NavigationBarView.LABEL_VISIBILITY_LABELED
+        nav.setOnItemSelectedListener { tab = it.itemId; render(); true }
+        shell.addView(nav, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        setContentView(shell)
+        ViewCompat.setOnApplyWindowInsetsListener(content) { v, ins ->
+            val s = ins.getInsets(WindowInsetsCompat.Type.systemBars()); v.setPadding(s.left, s.top, s.right, 0); ins }
+    }
 
     override fun onResume() { super.onResume(); render() }
 
+    fun recreateTab() = render()
+
     private fun render() {
-        val pr = Prefs(this); val ui = Ui(this); val loc = Locations(FileOps.root.absolutePath)
+        content.removeAllViews()
+        val ui = Ui(this, edgeInsets = false)
+        when (tab) {
+            TAB_CLEAN -> CleanTab(this, ui).render()
+            TAB_SYSTEM -> SystemTab(this, ui).render()
+            else -> renderSort(ui)
+        }
+        ui.attach(content)
+    }
+
+    private fun renderSort(ui: Ui) {
+        val pr = Prefs(this); val loc = Locations(FileOps.root.absolutePath)
         title = Identity.agentName(this)
+        ui.caption("ShotSort · Sort")
         ui.title(Identity.agentName(this))
         if (!hasAllFiles()) ui.card {
             h("Allow “All files access”")
@@ -90,7 +130,6 @@ class MainActivity : AppCompatActivity() {
         }
         ui.button("Settings") { startActivity(Intent(this, SettingsActivity::class.java)) }
         ui.button("Help — where are my files?", outlined = true) { startActivity(Intent(this, HelpActivity::class.java)) }
-        ui.show()
     }
 
     private fun open(path: String, mime: String) {
@@ -103,4 +142,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
+
+    companion object { const val TAB_SORT = 1; const val TAB_CLEAN = 2; const val TAB_SYSTEM = 3 }
 }

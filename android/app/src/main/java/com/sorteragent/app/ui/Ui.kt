@@ -9,16 +9,49 @@ import android.view.ViewGroup
 import android.widget.*
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.progressindicator.LinearProgressIndicator
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 
 /** Tiny code-only view builder so every screen stays in one readable Kotlin file. */
-class Ui(val a: Activity) {
+class Ui(val a: Activity, private val edgeInsets: Boolean = true) {
     private val d = a.resources.displayMetrics.density
     fun dp(v: Int) = (v * d).toInt()
     val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(20), dp(16), dp(32)) }
     val scroll = ScrollView(a).apply { addView(root); isFillViewport = true }
     private var target: LinearLayout = root
 
-    fun show() { a.setContentView(scroll) }
+    /** Full-screen page. Pads for the status / navigation bars (Android 15+ draws edge-to-edge). */
+    fun show() {
+        a.setContentView(scroll)
+        if (edgeInsets) ViewCompat.setOnApplyWindowInsetsListener(scroll) { _, ins ->
+            val s = ins.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
+            root.setPadding(dp(16) + s.left, dp(20) + s.top, dp(16) + s.right, dp(32) + s.bottom); ins
+        }
+    }
+
+    /** Embed this page inside a tab container (insets are handled by the container). */
+    fun attach(parent: ViewGroup) { parent.addView(scroll, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)) }
+
+    /** Small caption above a heading, e.g. "SAFE CLEAN". */
+    fun caption(t: String) = TextView(a).apply { text = t.uppercase(); textSize = 11f; letterSpacing = 0.08f; alpha = 0.7f; setTypeface(typeface, Typeface.BOLD); setPadding(0, dp(4), 0, 0) }.also { target.addView(it) }
+
+    /** Label + progress bar + detail line. */
+    fun meter(label: String, fraction: Float, detail: String) {
+        row { TextView(a).apply { text = label; textSize = 14f; setTypeface(typeface, Typeface.BOLD) }.also { target.addView(it, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)) }
+              label("${(fraction * 100).toInt()}%") }
+        LinearProgressIndicator(a).apply { max = 100; progress = (fraction * 100).toInt(); trackCornerRadius = dp(4); trackThickness = dp(8) }
+            .also { target.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) }) }
+        p(detail, 12f)
+    }
+
+    /** Two-column fact row. */
+    fun kv(k: String, v: String) {
+        row {
+            TextView(a).apply { text = k; textSize = 13f; alpha = 0.75f }.also { target.addView(it, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.42f)) }
+            TextView(a).apply { text = v; textSize = 13f; setTextIsSelectable(true); setTypeface(typeface, Typeface.BOLD) }.also { target.addView(it, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.58f)) }
+        }.setPadding(0, dp(3), 0, dp(3))
+    }
 
     fun title(t: String) = TextView(a).apply { text = t; textSize = 22f; setTypeface(typeface, Typeface.BOLD); setPadding(0, 0, 0, dp(8)) }.also { target.addView(it) }
     fun h(t: String) = TextView(a).apply { text = t; textSize = 17f; setTypeface(typeface, Typeface.BOLD); setPadding(0, dp(6), 0, dp(4)) }.also { target.addView(it) }

@@ -1,11 +1,31 @@
-# ShotSort
+<p align="center"><img src="assets/shotsort-icon.svg" width="128" alt="ShotSort icon"></p>
 
-**File and media sorting toolkit + cleaner**
+<h1 align="center">ShotSort</h1>
+<p align="center"><b>File and media sorting toolkit + cleaner</b><br>Android · Windows · Linux · zero user apps touched · 100% local by default</p>
 
-> **Sort your screenshots and photos by topic, automatically, with a full report, and (optionally) clean your phone's hidden junk safely.**
-> Sorting is the main feature. Safe cleaning is a built-in extra. **Zero user apps touched, ever.**
+## Quick Download (v2.0.0)
 
-Repository: https://github.com/Oliul-Taj/shotsort
+| Platform | File | How to use |
+|---|---|---|
+| **Android** | [ShotSort-v2.0.0-android.apk](https://github.com/Oliul-Taj/shotsort/releases/download/v2.0.0/ShotSort-v2.0.0-android.apk) | Open on the phone → allow "Install unknown apps" → install |
+| **Windows** | [ShotSort-v2.0.0-windows.exe](https://github.com/Oliul-Taj/shotsort/releases/download/v2.0.0/ShotSort-v2.0.0-windows.exe) | Double-click (no install, no admin). SmartScreen: More info → Run anyway |
+| **Linux** | [ShotSort-v2.0.0-linux.tar.gz](https://github.com/Oliul-Taj/shotsort/releases/download/v2.0.0/ShotSort-v2.0.0-linux.tar.gz) | `tar xzf ShotSort-v2.0.0-linux.tar.gz && cd ShotSort-v2.0.0-linux && ./install.sh` |
+| Google Play bundle | [ShotSort-v2.0.0-android.aab](https://github.com/Oliul-Taj/shotsort/releases/download/v2.0.0/ShotSort-v2.0.0-android.aab) | For Play Console upload ([checklist](docs/play-store/PUBLISH_CHECKLIST.md)) |
+
+All files: [Releases](https://github.com/Oliul-Taj/shotsort/releases) · verify with `SHA256SUMS.txt` · Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Play Store kit: [docs/play-store/](docs/play-store/) · Privacy: [docs/PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md)
+
+### Safety guarantees
+* **Never uninstalls, disables or clears any app.** The Android app has no code for it; the PC cleaner hard-blocks it ([SAFETY.md](docs/SAFETY.md), 48 tests).
+* **Your files stay yours:** on-device OCR, no ads, no accounts, no analytics. Optional Gemini only with your own key, only for "Unclear" items.
+* Cleaning deletes junk only after you confirm, and logs every deletion.
+
+## The Android app (3 tabs)
+1. **Sort**: sort screenshots/photos into topic folders, Excel + Word reports, schedule, Unclear queue, WhatsApp duplicate review.
+2. **Clean & Ad Shield**: safe junk scan (thumbnail caches, logs, update leftovers, empty folders, old APKs; duplicates shown) + **Ad Shield**: one tap sets up system-wide ad blocking via Private DNS (AdGuard / Mullvad / Quad9), no root.
+3. **System**: device architecture & health (CPU ABI, Android/API, RAM, storage, battery temperature/health).
+
+## Windows
+`ShotSort-windows.exe`: menu on double-click, or `-DryRun` / `-Sort [-Move] [-Source <folder>] [-Recurse]` / `-Clean`. Sorts Screenshots, Pictures, Documents and Downloads into `sorted\<Category>\<yyyy-MM>`, writes a CSV report to `Documents\ShotSort Reports`. Safe clean = only your old %TEMP% files and crash dumps (never browsers, cookies, passwords or apps).
 
 ## What's inside
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0 (2026-12-12): ShotSort, first complete 3-platform release
+* New name and icon: **ShotSort**, File and media sorting toolkit + cleaner.
+* Android: Material 3 bottom navigation with **Sort**, **Clean & Ad Shield** and **System** tabs; safe on-device junk scan (confirm + log, never touches apps); Ad Shield (Private DNS helper, no root); device architecture & health panel; adaptive launcher icon; edge-to-edge; targetSdk/compileSdk 36; package `app.shotsort`; optional CI/local signing that is never stored in git.
+* Windows: `ShotSort-windows.exe` (portable sorter + safe temp clean, CSV report, dry run).
+* Linux: one-command bundle `ShotSort-v2.0.0-linux.tar.gz` (sorter + phone cleaner).
+* Release workflow builds APK, AAB, EXE, Linux bundle and SHA256SUMS on every `v*` tag.
+* Docs: architecture (Mermaid), privacy policy, Play Console data safety, store listing, publish checklist.
+
 ## 1.0.0 — 2026-12-12 — first public release
 
 ### Sorting (main feature)
