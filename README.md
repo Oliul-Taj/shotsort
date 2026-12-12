@@ -3,6 +3,8 @@
 <h1 align="center">ShotSort</h1>
 <p align="center"><b>File and media sorting toolkit + cleaner</b><br>Android · Windows · Linux · zero user apps touched · 100% local by default</p>
 
+<p align="center"><b><a href="docs/WHY_SHOTSORT.md">New to this? Plain-English Guide &amp; Comparison</a></b>: what ShotSort does in everyday words, and how it compares to Google Photos, Files by Google and typical cleaners.</p>
+
 ## Quick Download (v2.0.0)
 
 | Platform | File | How to use |
