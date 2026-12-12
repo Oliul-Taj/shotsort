@@ -35,6 +35,8 @@ PRIVACY FIRST
 • Open source: github.com/Oliul-Taj/shotsort
 ```
 
+**Requires:** Android 10 or newer (API 29+). Works on Android 10–16.
+
 **Category:** Tools · **Tags:** File manager, Productivity, Utilities
 **Contact email:** (your support email) · **Website:** https://github.com/Oliul-Taj/shotsort
 **Privacy policy:** https://github.com/Oliul-Taj/shotsort/blob/main/docs/PRIVACY_POLICY.md

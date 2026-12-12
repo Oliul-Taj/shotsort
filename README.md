@@ -19,7 +19,7 @@ All files: [Releases](https://github.com/Oliul-Taj/shotsort/releases) · verify 
 * **Your files stay yours:** on-device OCR, no ads, no accounts, no analytics. Optional Gemini only with your own key, only for "Unclear" items.
 * Cleaning deletes junk only after you confirm, and logs every deletion.
 
-## The Android app (3 tabs)
+## The Android app (3 tabs) · Android 10+ (API 29)
 1. **Sort**: sort screenshots/photos into topic folders, Excel + Word reports, schedule, Unclear queue, WhatsApp duplicate review.
 2. **Clean & Ad Shield**: safe junk scan (thumbnail caches, logs, update leftovers, empty folders, old APKs; duplicates shown) + **Ad Shield**: one tap sets up system-wide ad blocking via Private DNS (AdGuard / Mullvad / Quad9), no root.
 3. **System**: device architecture & health (CPU ABI, Android/API, RAM, storage, battery temperature/health).

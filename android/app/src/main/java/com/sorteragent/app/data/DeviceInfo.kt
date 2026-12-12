@@ -25,7 +25,7 @@ object DeviceInfo {
     fun architecture(): List<Pair<String, String>> = listOf(
         "Device" to "${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}",
         "Android" to "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
-        "Security patch" to (if (Build.VERSION.SDK_INT >= 23) Build.VERSION.SECURITY_PATCH else "n/a"),
+        "Security patch" to Build.VERSION.SECURITY_PATCH,
         "CPU ABIs" to Build.SUPPORTED_ABIS.joinToString(", "),
         "Primary ABI" to (Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown") + if (Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()) "  (64-bit)" else "  (32-bit)",
         "CPU cores" to Runtime.getRuntime().availableProcessors().toString(),

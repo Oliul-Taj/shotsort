@@ -5,9 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
-import android.net.Uri
 import android.os.Build
-import android.os.Environment
 import android.provider.Settings
 import android.widget.CheckBox
 import android.widget.TextView
@@ -21,6 +19,7 @@ import com.sorteragent.app.data.DeviceInfo
 import com.sorteragent.app.data.FileOps
 import com.sorteragent.app.data.Prefs
 import com.sorteragent.app.data.SafeClean
+import com.sorteragent.app.data.StorageAccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,7 +27,7 @@ import java.io.File
 
 /** "Clean & Ad Shield" tab: safe junk scan (never touches apps) + no-root, system-wide ad blocking via Private DNS. */
 class CleanTab(private val act: AppCompatActivity, private val ui: Ui) {
-    private fun hasAllFiles() = Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager()
+    private fun hasAllFiles() = StorageAccess.hasStorageAccess(act)
     private fun toast(s: String) = Toast.makeText(act, s, Toast.LENGTH_LONG).show()
 
     companion object {
@@ -59,7 +58,7 @@ class CleanTab(private val act: AppCompatActivity, private val ui: Ui) {
     }
 
     private fun privateDns(): String? = try {
-        if (Build.VERSION.SDK_INT < 28) null else {
+        run {
             val cm = act.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
             val lp = cm.getLinkProperties(cm.activeNetwork)
             if (lp?.isPrivateDnsActive == true) lp.privateDnsServerName ?: "automatic" else null
@@ -71,7 +70,6 @@ class CleanTab(private val act: AppCompatActivity, private val ui: Ui) {
         h("Block ads in every app")
         val active = privateDns()
         p(when {
-            Build.VERSION.SDK_INT < 28 -> "Needs Android 9 or newer."
             active != null && DNS.any { it.first == active } -> "✅ Ad Shield is ON (${active})."
             active != null -> "Private DNS is on (${active}). Pick a blocking provider below to switch."
             else -> "Ad Shield is OFF."
@@ -92,11 +90,8 @@ class CleanTab(private val act: AppCompatActivity, private val ui: Ui) {
         caption("Safe clean")
         h("Free up hidden space")
         if (!hasAllFiles()) {
-            p("Allow “All files access” first, so ShotSort can see junk files in your storage.")
-            button("Open permission screen") {
-                try { act.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${act.packageName}"))) }
-                catch (e: Exception) { act.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
-            }
+            p("Allow storage access first, so ShotSort can see junk files in your storage.")
+            button(StorageAccess.buttonLabel()) { StorageAccess.requestStorageAccess(act) }
             return@card
         }
         val status: TextView = p(lastScan?.let { summary(it) } ?: "Scan finds thumbnail caches, logs and leftovers, empty folders, old installer files and duplicate photos. Nothing is deleted until you confirm.")

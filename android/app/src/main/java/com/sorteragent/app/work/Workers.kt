@@ -42,8 +42,7 @@ object Scheduler {
 abstract class BaseWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     protected fun info(text: String, cur: Int, max: Int): ForegroundInfo {
         val n = Notifications.progress(applicationContext, text, cur, max)
-        return if (Build.VERSION.SDK_INT >= 29) ForegroundInfo(Notifications.ID_PROGRESS, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        else ForegroundInfo(Notifications.ID_PROGRESS, n)
+        return ForegroundInfo(Notifications.ID_PROGRESS, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
     }
     override suspend fun getForegroundInfo() = info("Preparing…", 0, 0)
     protected fun throttled(label: String): (Int, Int) -> Unit { var last = 0L; return { c, m ->

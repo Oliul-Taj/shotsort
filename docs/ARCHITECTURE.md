@@ -96,4 +96,33 @@ ShotSort is designed around a **local-first intelligence model** so every user g
 * **Zero-hassle local AI on modern flagships:** Contemporary smartphones equipped with dedicated neural processing units (NPUs)—such as the **Samsung Galaxy S24 series and newer**, Google Pixel 8/9+ series, and recent flagship Snapdragon, Tensor, and Exynos chipsets—can execute on-device ML models locally with low latency, low power overhead, and complete data privacy.
 * **Planned tiered execution (v2.1+):** Future releases are structured to query device ML capability at runtime and automatically leverage hardware-accelerated on-device models (such as Google ML Kit on-device image labeling and Android AICore / Gemini Nano where supported) with **no API key required**, while falling back seamlessly to the lightweight offline OCR and rule-based engine on older or entry-level devices.
 
+## 5. Android Version Adaptability (Android 10–16)
+
+ShotSort supports **Android 10 (API 29) and newer**: `minSdk = 29`, `compileSdk = 36`, `targetSdk = 36`. One APK/AAB adapts at runtime to each Android release; version-specific behaviour is isolated in a few small places (`StorageAccess`, `Notifications`, `DeviceInfo`, `Ui` insets).
+
+### 5.1 Compatibility matrix
+
+| Android | API | Role | Storage access | Notifications / background | Other adaptations |
+|---|---|---|---|---|---|
+| **10** | 29 | **Minimum SDK** | Legacy shared storage (`requestLegacyExternalStorage="true"`) + runtime `READ/WRITE_EXTERNAL_STORAGE` dialog | Foreground service type `DATA_SYNC` | MediaStore-aware moves; Private DNS available for Ad Shield |
+| **11** | 30 | Supported | Scoped storage enforced → **All files access** (`MANAGE_EXTERNAL_STORAGE`, `Environment.isExternalStorageManager()`) | Same | Permission opens the app's "All files access" screen |
+| **12 / 12L** | 31–32 | Supported | All files access | Same | Hardware SoC detection (`Build.SOC_MANUFACTURER`, `Build.SOC_MODEL`); Material You dynamic-colour compatible theme |
+| **13** | 33 | Supported | All files access | Runtime `POST_NOTIFICATIONS` checked before any sort alert | Per-app language / themed icon (monochrome icon provided) |
+| **14** | 34 | Supported | All files access | Strict foreground-service type declaration (`dataSync`) | Edge-to-edge preparation |
+| **15–16** | 35–36 | **Target SDK** | All files access | Same | Mandatory edge-to-edge (system-bar insets handled in `Ui` / `MainActivity`); Play Store API-level compliance; NPU / AICore readiness on modern flagships (see §4.3) |
+
+### 5.2 Formal notes per version
+
+* **Android 10 (API 29), minimum.** Scoped storage is introduced but apps may opt out with `android:requestLegacyExternalStorage="true"`, which ShotSort declares. Storage is granted through the standard **runtime permission dialog** for `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` (declared with `maxSdkVersion="29"`); `StorageAccess.hasStorageAccess()` returns true only when **both** are granted, and `requestStorageAccess()` shows the dialog (result handled in `MainActivity.onRequestPermissionsResult`) so users never hit silent file errors. File moves go through MediaStore first (`RELATIVE_PATH` update) with a plain-file fallback. The scheduled run uses a `DATA_SYNC` foreground service. Private DNS (Ad Shield) is available from Android 9, so it is available on every supported version. *Validation note:* the legacy-storage opt-out is honoured by Android 10 itself; it is ignored from Android 11 on, which is exactly why the app switches to All files access there. Please confirm on a real Android 10 device before each release (see [play-store/PUBLISH_CHECKLIST.md](play-store/PUBLISH_CHECKLIST.md)).
+* **Android 11 (API 30).** Scoped storage is enforced for every app. ShotSort requests **All files access** (`MANAGE_EXTERNAL_STORAGE`) through `ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION` (fallback `ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION`) and checks it with `Environment.isExternalStorageManager()`. The permission is justified in the Play declaration ([play-store/STORE_LISTING.md](play-store/STORE_LISTING.md)).
+* **Android 12 / 12L (API 31–32).** The System tab reads the real chipset (`Build.SOC_MANUFACTURER` / `Build.SOC_MODEL`); older versions fall back to `Build.HARDWARE`. The Material 3 DayNight theme works with Material You dynamic colour.
+* **Android 13 (API 33).** `POST_NOTIFICATIONS` is a runtime permission: it is requested at start-up and `Notifications.canPost()` is checked before every alert. Sorting still runs if notifications are denied.
+* **Android 14 (API 34).** Foreground services must declare a type: the app declares `dataSync` in the manifest and passes `FOREGROUND_SERVICE_TYPE_DATA_SYNC` when starting work. Edge-to-edge is prepared via window-insets handling.
+* **Android 15–16 (API 35–36), target.** Apps targeting API 35+ are drawn edge-to-edge; `Ui` and `MainActivity` apply system-bar and bottom-navigation insets. `targetSdk = 36` meets Google Play's API-level requirement. On NPU-equipped flagships the planned tiered ML path (AICore / on-device models) is feature-detected at runtime and falls back to the offline OCR engine elsewhere.
+
+### 5.3 Verification
+
+* `./gradlew testDebugUnitTest` (compile + all unit tests) runs on every push and pull request in [ci.yml](../.github/workflows/ci.yml); `release.yml` additionally builds the APK and AAB.
+* Manual device matrix before each Play release: Android 10, 12, 14 and 16 (storage prompt, Sort now, Clean scan, Ad Shield, System tab, notification permission).
+
 See also [SAFETY.md](SAFETY.md), [PRIVACY_POLICY.md](PRIVACY_POLICY.md) and [play-store/](play-store/).

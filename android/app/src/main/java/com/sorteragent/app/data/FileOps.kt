@@ -24,7 +24,7 @@ object FileOps {
     fun move(ctx: Context, src: File, destDir: File): File? {
         destDir.mkdirs()
         val target = uniqueTarget(destDir, src.name)
-        if (Build.VERSION.SDK_INT >= 29 && mediaStoreMove(ctx, src, target)) return target
+        if (mediaStoreMove(ctx, src, target)) return target
         val ok = src.renameTo(target) || (copyRaw(src, target) && src.delete())
         if (!ok) return null
         scan(ctx, src, target)

@@ -32,7 +32,7 @@ keyPassword=...
 
 ## 3. Internal testing (day 0)
 - [ ] Upload the signed AAB → Internal testing → add your own testers → install via the opt-in link.
-- [ ] Smoke test on 2–3 devices (Android 9, 12, 14+): onboarding, Sort now, reports open, Clean scan + delete, Ad Shield steps, System tab, scheduled run overnight.
+- [ ] Smoke test on 2–3 devices (Android 10 [API 29, minimum: check the storage permission dialog], 12, 14, 16): onboarding, Sort now, reports open, Clean scan + delete, Ad Shield steps, System tab, scheduled run overnight.
 - [ ] Check Pre-launch report (crashes, accessibility).
 
 ## 4. Closed testing pilot (14 days)
@@ -46,5 +46,5 @@ keyPassword=...
 
 ## Every release
 - [ ] `versionCode` +1, `versionName` updated in `android/app/build.gradle.kts`; CHANGELOG updated.
-- [ ] `targetSdk` meets Play's current requirement (project targets API 36).
+- [ ] `targetSdk` meets Play's current requirement (project targets API 36, minSdk 29 / Android 10+).
 - [ ] All tests green (CI), secret scan clean, no keystore in git.

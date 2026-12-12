@@ -1,6 +1,6 @@
 # Sorter Agent for Android (v2.0.0)
 
-Package `com.sorteragent.app`, minSdk 26, targetSdk 34. The release APK is built for **arm64-v8a**, which covers practically all modern Android phones.
+Package `com.sorteragent.app`, **Android 10+ (minSdk 29, API 29)**, compileSdk/targetSdk 36. Storage: runtime READ/WRITE prompt on Android 10, All files access on Android 11+; see [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md#5-android-version-adaptability-android-1016). The release APK is built for **arm64-v8a**, which covers practically all modern Android phones.
 
 The app sorts screenshots and camera photos into topic folders. It is offline first and keeps a full Excel report plus a daily Word log.
 It names itself **"<your name> - <device name> Sorter Agent"**:

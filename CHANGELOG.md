@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+* **Android 10+ baseline:** `minSdk = 29` (compile/target SDK 36). Documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) §5.
+* Fix: on Android 10 the app now shows the runtime storage permission dialog (new `StorageAccess` helper used by the Sort and Clean tabs) instead of silently failing; Android 11+ keeps using All files access.
+* Removed obsolete pre-Android-10 code paths. CI now compiles the Android app and runs its unit tests on every push/PR.
+
 ## 2.0.0 (2026-12-12): ShotSort, first complete 3-platform release
 * New name and icon: **ShotSort**, File and media sorting toolkit + cleaner.
 * Android: Material 3 bottom navigation with **Sort**, **Clean & Ad Shield** and **System** tabs; safe on-device junk scan (confirm + log, never touches apps); Ad Shield (Private DNS helper, no root); device architecture & health panel; adaptive launcher icon; edge-to-edge; targetSdk/compileSdk 36; package `app.shotsort`; optional CI/local signing that is never stored in git.

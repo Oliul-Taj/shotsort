@@ -2,10 +2,8 @@ package com.sorteragent.app.ui
 
 import android.Manifest
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
 import android.provider.Settings
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -29,7 +27,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 class MainActivity : AppCompatActivity() {
-    private fun hasAllFiles() = Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager()
+    private fun hasAllFiles() = StorageAccess.hasStorageAccess(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -67,6 +65,15 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() { super.onResume(); render() }
 
+    /** Android 10: result of the runtime READ/WRITE_EXTERNAL_STORAGE dialog. */
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == StorageAccess.REQUEST_CODE) {
+            if (!StorageAccess.hasStorageAccess(this)) toast("Storage access is needed to sort files. You can allow it in Settings → Apps → ShotSort → Permissions.")
+            render()
+        }
+    }
+
     fun recreateTab() = render()
 
     private fun render() {
@@ -86,19 +93,16 @@ class MainActivity : AppCompatActivity() {
         ui.caption("ShotSort · Sort")
         ui.title(Identity.agentName(this))
         if (!hasAllFiles()) ui.card {
-            h("Allow “All files access”")
-            p("Needed to read Screenshots/Camera, write the sorted folders and save reports in Documents/Sorter Report. Private and banking folders are never opened.")
-            button("Open permission screen") {
-                try { startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName"))) }
-                catch (e: Exception) { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
-            }
+            h("Allow storage access")
+            p(StorageAccess.explanation())
+            button(StorageAccess.buttonLabel()) { StorageAccess.requestStorageAccess(this@MainActivity) }
         }
         lateinit var status: TextView
         ui.card {
             h("Last run")
             status = p(pr.lastRunSummary); statusView = status
             p("Mode: ${if (pr.moveFiles) "Move" else "Copy"} · AI: ${when { !pr.aiAllowed -> "off (offline only)"; pr.aiMode == "ask" -> "ask after runs"; else -> "automatic after runs" }} · Schedule: ${pr.schedule.describe()}", 12f)
-            button("Sort now") { if (!hasAllFiles()) toast("Allow All files access first.") else { Scheduler.runNow(this@MainActivity); toast("Sorting started — you'll get a notification with the summary.") } }
+            button("Sort now") { if (!hasAllFiles()) toast("Allow storage access first.") else { Scheduler.runNow(this@MainActivity); toast("Sorting started — you'll get a notification with the summary.") } }
         }
         ui.card {
             h("Unclear items")

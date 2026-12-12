@@ -22,7 +22,7 @@ android {
 
     defaultConfig {
         applicationId = "app.shotsort"
-        minSdk = 26
+        minSdk = 29
         targetSdk = 36
         versionCode = 200
         versionName = "2.0.0"

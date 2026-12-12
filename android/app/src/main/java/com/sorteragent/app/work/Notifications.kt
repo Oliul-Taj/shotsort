@@ -23,7 +23,6 @@ object Notifications {
     const val ID_ASK_AI = 1004
 
     fun createChannels(ctx: Context) {
-        if (Build.VERSION.SDK_INT < 26) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CH_RESULT, "Run summaries", NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel(CH_PROGRESS, "Sorting progress", NotificationManager.IMPORTANCE_LOW))
