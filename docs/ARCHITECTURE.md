@@ -79,4 +79,21 @@ flowchart LR
 3. **Privacy-first local execution.** OCR/face detection on-device; no analytics, ads, accounts or telemetry (ML Kit transport services removed in the manifest).
 4. **Optional BYOK Gemini.** Off by default; only *Unclear* screenshots are sent; never WhatsApp media, never-touch (banking/private) folders or photos of people. Key stays in app-private storage.
 
+## 4. AI & On-Device ML Architecture
+
+ShotSort is designed around a **local-first intelligence model** so every user gets automatic organization out of the box without exposing credentials, incurring recurring API costs, or uploading personal media.
+
+### 4.1 Default Offline Intelligence (Automatic, Zero API Key)
+* **On-device OCR & rule-based classification:** Out of the box, ShotSort automatically extracts text locally (bundled Google ML Kit OCR on Android; optional RapidOCR/Tesseract on Linux), detects app/source context, classifies screenshots and documents by topic, and generates structured spreadsheet/Word reports with zero network calls and zero API keys.
+* **On-device privacy filtering:** Bundled ML Kit face detection runs locally on Android so personal photos containing people are recognized on-device and kept strictly local.
+
+### 4.2 Optional Cloud AI Pass (Bring Your Own Key — Gemini)
+* **Opt-in only:** For ambiguous items placed in the *Unclear* queue, ShotSort includes an optional Gemini AI pass that is **disabled by default**.
+* **Zero shared keys:** Users who wish to enable it provide their own personal Gemini API key in Settings (stored exclusively in app-private storage). No maintainer API key is bundled in the repository or compiled builds, ensuring zero credential exposure and zero cross-user billing risk.
+* **Strict exclusion boundary:** Even when enabled, WhatsApp media, protected/banking folders, and photos containing people are hard-excluded and never transmitted off the device.
+
+### 4.3 Hardware-Accelerated On-Device ML (NPU-Capable Devices — Roadmap)
+* **Zero-hassle local AI on modern flagships:** Contemporary smartphones equipped with dedicated neural processing units (NPUs)—such as the **Samsung Galaxy S24 series and newer**, Google Pixel 8/9+ series, and recent flagship Snapdragon, Tensor, and Exynos chipsets—can execute on-device ML models locally with low latency, low power overhead, and complete data privacy.
+* **Planned tiered execution (v2.1+):** Future releases are structured to query device ML capability at runtime and automatically leverage hardware-accelerated on-device models (such as Google ML Kit on-device image labeling and Android AICore / Gemini Nano where supported) with **no API key required**, while falling back seamlessly to the lightweight offline OCR and rule-based engine on older or entry-level devices.
+
 See also [SAFETY.md](SAFETY.md), [PRIVACY_POLICY.md](PRIVACY_POLICY.md) and [play-store/](play-store/).
