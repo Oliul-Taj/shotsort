@@ -1,0 +1,74 @@
+# ShotSort
+
+**File and media sorting toolkit + cleaner**
+
+> **Sort your screenshots and photos by topic, automatically, with a full report, and (optionally) clean your phone's hidden junk safely.**
+> Sorting is the main feature. Safe cleaning is a built-in extra. **Zero user apps touched, ever.**
+
+Repository: https://github.com/Oliul-Taj/shotsort
+
+## What's inside
+
+| Part | What it does | Where |
+|---|---|---|
+| **Sorter Agent for Android** (main feature) | Reads screenshots and camera photos with on-device OCR, sorts them into topic folders (Programming, Electronics, Business, ...), groups screenshot series of the same video/post, and writes an Excel report plus a daily Word log. | [android/](android/) |
+| **Sorter Agent for Linux / PC** (main feature) | The same sorter for a laptop or desktop: offline OCR, topic folders, reports, optional systemd timer. | [linux/](linux/) |
+| **Safe Phone Cleaner** (built-in feature) | An adb script that clears hidden space on an Android phone: app caches, thumbnail caches and junk logs. It **cannot** uninstall or disable your apps. | [cleaner/](cleaner/) |
+
+The sorter names itself **"<your name> - <device name> Sorter Agent"** from your own account/device name. No personal name is hard-coded anywhere.
+
+## Sorting (main feature)
+
+* Sorts screenshots and camera photos (only camera photos that clearly show text such as notes, notices or slides) into `sorted/<Topic>/` folders. Photos of people stay where they are.
+* **Copy** (default) or **move**: you choose. Hidden folders and banking/private folders are never opened (editable never-touch list).
+* Series of screenshots from one video/post become **one report row**: source app, channel/page, link if visible, topic, summary, keywords.
+* **Reports:** `Sorting Report.xlsx` (4 sheets) and a new `Sorter Log <date>.docx` every day, written even if a run fails midway.
+* Unsure items go to `sorted/Unclear/`; an **optional** second pass can ask Gemini about only those (needs your own API key, off by default).
+* Optional WhatsApp exact-duplicate review: older copies move to a holding folder and nothing is deleted until you tick files and confirm.
+
+Quick start:
+
+```bash
+# Linux / PC
+cd linux && ./install.sh        # no sudo; installs to ~/.local
+sorter-agent run
+
+# Android: build it yourself (JDK 17 + Android SDK 34), then install the APK
+cd android && ./gradlew assembleDebug
+```
+
+Details: [linux/README.md](linux/README.md), [android/README.md](android/README.md).
+
+## Safe cleaning (built-in feature)
+
+```bash
+cd cleaner && ./install.sh                 # installs ~/.local/bin/phone-cleanup (no sudo)
+phone-cleanup --dry-run                    # report only, changes nothing
+phone-cleanup --quick                      # app caches + thumbnail caches
+phone-cleanup --deep                       # + junk logs / bug reports / empty folders (backed up, asks y/N)
+```
+
+Needs `adb` (auto-installed in `~/.local/bin` if missing) and USB or Wireless debugging on the phone. Works on Linux, macOS and WSL.
+
+### Zero User Apps Touched
+
+* Cleaning modes (`--quick`, `--deep`, `--all`) **never run any package command** except read-only `pm list` and `pm trim-caches`. They cannot uninstall, disable, hide, suspend or clear (`pm clear`) any app, and cannot wipe app data, so you stay logged in to everything.
+* A hard guard in the script refuses `pm uninstall`, `pm disable*`, `pm clear`, `pm hide`, `pm suspend`, `cmd package`, deletions outside `/sdcard`, and any path with `..`.
+* The **optional** `--trackers` mode is OFF by default and is never part of `--all`. It accepts only an exact allowlist of ad/telemetry **system** packages, only if Android reports them as system and *not* user-installed, never anything protected (Facebook, Messenger, Instagram, WhatsApp, Telegram, LinkedIn, banking and wallet apps, ...) or in your keep-list, and always uses `pm uninstall -k --user 0` (data kept, reversible with `--restore`).
+* 48 offline tests prove it with a fake phone: `bash cleaner/tests/test_guards.sh`.
+
+Read the full explanation in [docs/SAFETY.md](docs/SAFETY.md).
+
+## Privacy
+
+* The sorters run **offline**. Offline OCR is bundled (Android ML Kit) or downloaded **once** at install (Linux RapidOCR).
+* The only network feature is the **optional, off-by-default** Gemini pass for *Unclear* items, using **your own** API key stored only on your device. WhatsApp files, banking/private folders and photos of people are never sent.
+* No telemetry, no accounts, no analytics. The repo contains no keys, tokens or personal data (and `.gitignore` blocks keystores and `keystore.properties`).
+
+## Contributing
+
+Changes go through pull requests into `main` with review. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+MIT, see [LICENSE](LICENSE). Copyright (c) 2026 Oliul Taj.

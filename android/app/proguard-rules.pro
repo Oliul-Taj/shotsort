@@ -1,0 +1,2 @@
+-keep class com.sorteragent.app.core.** { *; }
+-dontwarn org.jetbrains.annotations.**

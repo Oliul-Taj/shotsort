@@ -1,0 +1,40 @@
+# Secrets / signing (never commit)
+*.jks
+*.keystore
+keystore/
+keystore.properties
+local.properties
+.env
+.env.*
+*.pem
+*.key
+
+# Build output
+build/
+.gradle/
+*.apk
+*.aab
+*.ap_
+captures/
+.cxx/
+dist/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Local state / backups produced by the tools
+Phone_Backups/
+Sorter Holding/
+Sorter Report/
+config.json
+*.log
+
+# Editors / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

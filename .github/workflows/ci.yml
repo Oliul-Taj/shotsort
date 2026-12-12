@@ -1,0 +1,24 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  cleaner:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax check shell scripts
+        run: |
+          for f in $(git ls-files '*.sh'); do bash -n "$f"; done
+      - name: Phone cleaner guard tests (fake adb, no device)
+        run: bash cleaner/tests/test_guards.sh
+  linux-sorter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Unit tests
+        run: cd linux && python3 -m unittest discover -s tests -v
