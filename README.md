@@ -5,6 +5,9 @@
 
 <p align="center"><b><a href="docs/WHY_SHOTSORT.md">New to this? Plain-English Guide &amp; Comparison</a></b>: what ShotSort does in everyday words, and how it compares to Google Photos, Files by Google and typical cleaners.</p>
 
+ShotSort is a set of small tools I wrote in December 2026 because my phone and laptop were full of screenshots, photos of notes and old downloads mixed together. The Android app reads each screenshot with on-device OCR and moves it into a topic folder, and it keeps an Excel catalog and a daily Word log of what it moved. The Windows and Linux versions sort Screenshots, Pictures, Documents and Downloads into dated category folders. A separate cleaner clears caches and leftover files without uninstalling or disabling any app. Everything runs locally unless you add your own AI key.
+
+
 ## Quick Download (v2.0.0)
 
 | Platform | File | How to use |
