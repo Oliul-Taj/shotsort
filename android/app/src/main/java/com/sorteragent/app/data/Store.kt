@@ -16,6 +16,32 @@ class Store(private val ctx: Context) {
     private val heldF get() = File(dir, "held.json")
     private fun runsF(day: String) = File(dir, "runs-$day.json")
     private fun dupF(day: String) = File(dir, "dups-$day.json")
+    private val historyF get() = File(dir, "history.json")
+
+    /** One finished run as shown in the summary notification; kept so it can be read later. */
+    data class HistoryEntry(val timeMs: Long, val title: String, val text: String)
+
+    /** Newest first. */
+    @Synchronized fun history(): List<HistoryEntry> = arr(historyF).let { a -> (0 until a.length()).mapNotNull { i ->
+        try { a.getJSONObject(i).let { HistoryEntry(it.getLong("t"), it.getString("h"), it.getString("x")) } } catch (e: Exception) { null } } }
+
+    @Synchronized fun addHistory(title: String, text: String) {
+        val l = (listOf(HistoryEntry(System.currentTimeMillis(), title, text)) + history()).take(300)
+        atomicWrite(historyF, JSONArray(l.map { JSONObject().put("t", it.timeMs).put("h", it.title).put("x", it.text) }).toString())
+    }
+
+    @Synchronized fun clearHistory() { historyF.delete() }
+
+    /** Statement-style log: one line per operation. */
+    data class LogEntry(val timeMs: Long, val op: String, val sorted: Int, val unsorted: Int, val cleaned: Int, val freed: Long, val note: String)
+    private val ledgerF get() = File(dir, "ledger.json")
+    @Synchronized fun ledger(): List<LogEntry> = arr(ledgerF).let { a -> (0 until a.length()).mapNotNull { i -> try { a.getJSONObject(i).let {
+        LogEntry(it.getLong("t"), it.getString("op"), it.optInt("s"), it.optInt("u"), it.optInt("c"), it.optLong("f"), it.optString("n")) } } catch (e: Exception) { null } } }
+    @Synchronized fun addLedger(op: String, sorted: Int = 0, unsorted: Int = 0, cleaned: Int = 0, freed: Long = 0, note: String = "") {
+        val l = (ledger() + LogEntry(System.currentTimeMillis(), op, sorted, unsorted, cleaned, freed, note)).takeLast(1000)
+        atomicWrite(ledgerF, JSONArray(l.map { JSONObject().put("t", it.timeMs).put("op", it.op).put("s", it.sorted).put("u", it.unsorted)
+            .put("c", it.cleaned).put("f", it.freed).put("n", it.note) }).toString())
+    }
 
     @Synchronized private fun atomicWrite(f: File, s: String) {
         val tmp = File(f.parentFile, f.name + ".tmp"); tmp.writeText(s); if (!tmp.renameTo(f)) { f.writeText(s); tmp.delete() }

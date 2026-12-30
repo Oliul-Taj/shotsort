@@ -2,21 +2,23 @@
   <title>ShotSort</title>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#312E81"/><stop offset="0.55" stop-color="#4F46E5"/><stop offset="1" stop-color="#0D9488"/>
+      <stop offset="0" stop-color="#1E3A8A"/><stop offset="1" stop-color="#0F766E"/>
     </linearGradient>
     <clipPath id="r"><rect width="108" height="108" rx="24"/></clipPath>
   </defs>
-  <g clip-path="url(#r)">
-    <rect width="108" height="108" fill="url(#bg)"/>
-    <path d="M0,78C30,66 70,96 108,80V108H0z" fill="#FFFFFF" fill-opacity="0.10"/>
-  </g>
-  <g fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M32,42V37a5,5 0 0,1 5,-5H42"/>
-    <path d="M32,66V71a5,5 0 0,0 5,5H42"/>
-    <path d="M76,66V71a5,5 0 0,1 -5,5H66"/>
-  </g>
-  <path d="M42.5,44h23a2.5,2.5 0 0,1 0,5h-23a2.5,2.5 0 0,1 0,-5z" fill="#34D399"/>
-  <path d="M42.5,53h15a2.5,2.5 0 0,1 0,5h-15a2.5,2.5 0 0,1 0,-5z" fill="#5EEAD4"/>
-  <path d="M42.5,62h7a2.5,2.5 0 0,1 0,5h-7a2.5,2.5 0 0,1 0,-5z" fill="#FFFFFF"/>
-  <path d="M71,30Q72.2,35.8 78,37Q72.2,38.2 71,44Q69.8,38.2 64,37Q69.8,35.8 71,30z" fill="#FCD34D"/>
+  <g clip-path="url(#r)"><rect width="108" height="108" fill="url(#bg)"/></g>
+  <!-- back screenshot -->
+  <rect x="30" y="24" width="34" height="46" rx="5" fill="#FFFFFF" fill-opacity="0.35"/>
+  <!-- front screenshot -->
+  <rect x="38" y="32" width="34" height="46" rx="5" fill="#FFFFFF"/>
+  <rect x="44" y="40" width="22" height="3.5" rx="1.75" fill="#1E3A8A"/>
+  <rect x="44" y="47" width="16" height="3.5" rx="1.75" fill="#0F766E"/>
+  <rect x="44" y="54" width="19" height="3.5" rx="1.75" fill="#94A3B8"/>
+  <!-- sorted bars -->
+  <rect x="44" y="63" width="6" height="9" rx="1.5" fill="#14B8A6"/>
+  <rect x="52" y="60" width="6" height="12" rx="1.5" fill="#1E3A8A"/>
+  <rect x="60" y="66" width="6" height="6" rx="1.5" fill="#F59E0B"/>
+  <!-- check badge -->
+  <circle cx="74" cy="74" r="11" fill="#22C55E"/>
+  <path d="M69,74.5l3.5,3.5 6.5,-7" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

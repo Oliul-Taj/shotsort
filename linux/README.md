@@ -1,4 +1,4 @@
-# Sorter Agent for Linux (v2.0.0)
+# Sorter Agent for Linux (v2.1.0)
 
 This tool sorts your screenshots and camera photos into topic folders. It is **offline first** and keeps a full report of everything it does.
 It names itself **"<your name> - <computer name> Sorter Agent"**. The name comes from your account name (or `$USER`) and the hostname, and you can change both.

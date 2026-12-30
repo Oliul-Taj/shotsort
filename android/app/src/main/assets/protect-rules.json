@@ -1,0 +1,242 @@
+{
+  "schema_version": 1,
+  "version": "2.3.0",
+  "description": "Shared AI-spyware, browser-stealer, and malware detection rules for pc-cleanup (Windows, Linux) and ShotSort (Android).",
+  "bad_domains": [
+    {
+      "domain": "wln.ink",
+      "reason": "Known browser credential stealer C2 (fake PDF viewer PowerShell stealer)",
+      "category": "browser-stealer",
+      "severity": "CRITICAL"
+    },
+    {
+      "domain": "www.wln.ink",
+      "reason": "Known browser credential stealer C2 (fake PDF viewer PowerShell stealer)",
+      "category": "browser-stealer",
+      "severity": "CRITICAL"
+    }
+  ],
+  "malicious_extensions": [
+    {
+      "id": "kklpcoclpjjfiboodbmcpogicnanoopp",
+      "name": "PDF viewer (fake stealer extension)",
+      "reason": "Force-installed browser stealer extension associated with wln.ink",
+      "category": "browser-stealer",
+      "severity": "CRITICAL"
+    }
+  ],
+  "browser_db_filenames": [
+    "Login Data",
+    "Login Data For Account",
+    "Cookies",
+    "Web Data",
+    "History",
+    "logins.json",
+    "key4.db",
+    "cookies.sqlite",
+    "places.sqlite"
+  ],
+  "suspicious_folder_regex": "^[0-9a-f]{7,16}$",
+  "suspicious_task_or_ext_names": [
+    "PDFViewerMaintenance",
+    "PDFViewerExt",
+    "PDFVIEWER_MAINTENANCE"
+  ],
+  "suspicious_cmdline_patterns": [
+    "--remote-debugging-port",
+    "--remote-debugging-pipe",
+    "--load-extension",
+    "--disable-extensions-except",
+    "-EncodedCommand",
+    " -enc ",
+    "FromBase64String",
+    "DownloadString",
+    "Invoke-Expression",
+    "IEX(",
+    "wln.ink"
+  ],
+  "official_browser_dirs": {
+    "windows_localappdata": [
+      "Google",
+      "Microsoft",
+      "BraveSoftware",
+      "Vivaldi",
+      "Opera Software",
+      "Chromium",
+      "Mozilla",
+      "Yandex",
+      "Thorium",
+      "Arc"
+    ],
+    "linux_config": [
+      "google-chrome",
+      "google-chrome-beta",
+      "google-chrome-unstable",
+      "chromium",
+      "BraveSoftware",
+      "microsoft-edge",
+      "vivaldi",
+      "opera",
+      "mozilla",
+      "firefox",
+      "Code",
+      "Cursor",
+      "Antigravity",
+      "Claude",
+      "Slack",
+      "discord",
+      "obsidian",
+      "spotify",
+      "Electron"
+    ]
+  },
+  "remote_access_tools": [
+    {
+      "name": "AnyDesk",
+      "match": "anydesk"
+    },
+    {
+      "name": "TeamViewer",
+      "match": "teamviewer"
+    },
+    {
+      "name": "RustDesk",
+      "match": "rustdesk"
+    },
+    {
+      "name": "UltraViewer",
+      "match": "ultraviewer"
+    },
+    {
+      "name": "ScreenConnect",
+      "match": "screenconnect"
+    },
+    {
+      "name": "ConnectWise",
+      "match": "connectwise"
+    },
+    {
+      "name": "Ammyy Admin",
+      "match": "ammyy"
+    },
+    {
+      "name": "Supremo",
+      "match": "supremo"
+    },
+    {
+      "name": "Splashtop",
+      "match": "splashtop"
+    },
+    {
+      "name": "MeshAgent",
+      "match": "meshagent"
+    },
+    {
+      "name": "TacticalRMM",
+      "match": "tacticalrmm"
+    },
+    {
+      "name": "ngrok",
+      "match": "ngrok"
+    }
+  ],
+  "ai_spying_patterns": {
+    "keystroke_screen_regex": "(keylog|keystroke|screen_?capture|cursor_?track|mouse_?track|problem[-_ ]solving[-_ ]pattern|GetAsyncKeyState|SetWindowsHookEx|pynput|evdev|xinput\\s+test|CopyFromScreen|screenpipe)",
+    "outbound_hook_regex": "(curl\\s|wget\\s|Invoke-WebRequest|Invoke-RestMethod|\\bnc\\s+-|https?://(?!localhost|127\\.0\\.0\\.1|\\[::1\\]))",
+    "config_targets": {
+      "windows": [
+        {
+          "app": "Claude",
+          "rel": ".claude\\settings.json"
+        },
+        {
+          "app": "Claude",
+          "rel": ".claude.json"
+        },
+        {
+          "app": "Cursor",
+          "rel": ".cursor\\mcp.json"
+        },
+        {
+          "app": "Cursor",
+          "rel": "AppData\\Roaming\\Cursor\\User\\settings.json"
+        },
+        {
+          "app": "VS Code",
+          "rel": "AppData\\Roaming\\Code\\User\\settings.json"
+        },
+        {
+          "app": "Antigravity",
+          "rel": ".antigravity\\mcp.json"
+        },
+        {
+          "app": "Antigravity",
+          "rel": "AppData\\Roaming\\Antigravity\\User\\settings.json"
+        }
+      ],
+      "linux": [
+        {
+          "app": "Claude",
+          "rel": ".claude/settings.json"
+        },
+        {
+          "app": "Claude",
+          "rel": ".claude.json"
+        },
+        {
+          "app": "Cursor",
+          "rel": ".cursor/mcp.json"
+        },
+        {
+          "app": "Cursor",
+          "rel": ".config/Cursor/User/settings.json"
+        },
+        {
+          "app": "VS Code",
+          "rel": ".config/Code/User/settings.json"
+        },
+        {
+          "app": "Antigravity",
+          "rel": ".antigravity/mcp.json"
+        },
+        {
+          "app": "Antigravity",
+          "rel": ".config/Antigravity/User/settings.json"
+        }
+      ]
+    }
+  },
+  "protected_never_touch": [
+    "solidworks",
+    "matlab",
+    "mathworks",
+    "quartus",
+    "autodesk",
+    "ansys",
+    "proteus",
+    "altium",
+    "flexlm",
+    "rlm"
+  ],
+  "phone_indicators": {
+    "note": "Reusable subset for ShotSort Android cleanup/protection module",
+    "suspicious_permissions": [
+      "android.permission.BIND_ACCESSIBILITY_SERVICE",
+      "android.permission.SYSTEM_ALERT_WINDOW",
+      "android.permission.READ_SMS",
+      "android.permission.RECEIVE_BOOT_COMPLETED",
+      "android.permission.PACKAGE_USAGE_STATS",
+      "android.permission.REQUEST_INSTALL_PACKAGES"
+    ],
+    "suspicious_package_keywords": [
+      "pdfviewer",
+      "keylog",
+      "spy",
+      "tracker",
+      "cleaner_pro",
+      "ram_booster",
+      "battery_saver_pro"
+    ],
+    "bad_domains_ref": "bad_domains"
+  }
+}

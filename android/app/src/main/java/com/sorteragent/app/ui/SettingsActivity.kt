@@ -65,6 +65,17 @@ open class SettingsActivity : AppCompatActivity() {
             button("Reset to defaults", outlined = true) { excl.setText(Exclusions.DEFAULT_RULES.joinToString("\n")) }
         }
 
+        lateinit var theme: () -> String
+        ui.card {
+            h("Appearance")
+            theme = radios(listOf("system" to "Follow the phone setting", "light" to "Day (light)", "dark" to "Night (dark)"), pr.themeMode)
+        }
+        ui.card {
+            h("AI key for unsorted items")
+            p(if (pr.aiKeyReady) "An AI key is saved on this phone (" + (if (pr.aiProvider == "custom") "custom API" else "Gemini") + ")." else "No AI key saved.", 13f)
+            button("Set up or change the AI key", outlined = true) { startActivity(Intent(this@SettingsActivity, AiSetupActivity::class.java)) }
+        }
+
         lateinit var ai: () -> String; lateinit var key: android.widget.EditText; lateinit var model: android.widget.EditText
         ui.card {
             h("AI help for unclear items (optional)")
@@ -116,6 +127,7 @@ open class SettingsActivity : AppCompatActivity() {
             pr.schedule = ScheduleSpec(schedOn.isChecked, hour.value, minute.value, dayBoxes.filterValues { it.isChecked }.keys)
             pr.whatsappEnabled = wa.isChecked; pr.whatsappFolders = waF.text.toString(); pr.whatsappNeverTouch = waNever.text.toString()
             pr.onboarded = true
+            if (theme() != pr.themeMode) { pr.themeMode = theme(); com.sorteragent.app.ShotSortApp.applyTheme(pr.themeMode) }
             Scheduler.apply(this)
             Toast.makeText(this, "Saved. Schedule: ${pr.schedule.describe()}", Toast.LENGTH_LONG).show()
             if (onboarding) startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))

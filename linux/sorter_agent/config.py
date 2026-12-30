@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import pwd
 import socket
 from dataclasses import asdict, dataclass, field
@@ -15,6 +16,12 @@ def _xdg(var, default):
     return Path(os.environ.get(var) or (Path.home() / default))
 
 
+def default_screenshot_folders():
+    """macOS saves screenshots to the Desktop by default; Linux usually uses Pictures/Screenshots."""
+    if sys.platform == "darwin":
+        return ["Desktop", "Pictures/Screenshots"]
+    return ["Pictures/Screenshots"]
+
 CONFIG_DIR = Path(os.environ.get("SORTER_AGENT_CONFIG") or (_xdg("XDG_CONFIG_HOME", ".config") / "sorter-agent"))
 STATE_DIR = Path(os.environ.get("SORTER_AGENT_STATE") or (_xdg("XDG_STATE_HOME", ".local/state") / "sorter-agent"))
 
@@ -26,7 +33,7 @@ class Config:
     user_name: str = ""
     device_name: str = ""
     move_files: bool = False                       # copy by default
-    screenshot_folders: list = field(default_factory=lambda: ["Pictures/Screenshots"])
+    screenshot_folders: list = field(default_factory=lambda: default_screenshot_folders())
     scan_camera: bool = True
     camera_folders: list = field(default_factory=lambda: ["Pictures/Camera", "Pictures/DCIM/Camera"])
     exclusions: list = field(default_factory=lambda: list(DEFAULT_EXCLUSIONS))

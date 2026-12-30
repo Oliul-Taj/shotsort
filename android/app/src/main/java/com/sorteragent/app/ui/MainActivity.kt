@@ -15,6 +15,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.sorteragent.app.R
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.sorteragent.app.core.Locations
@@ -33,12 +34,11 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         Notifications.createChannels(this)
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
-        if (!Prefs(this).onboarded) startActivity(Intent(this, OnboardingActivity::class.java))
         buildShell()
         // refresh the screen when a run / Gemini pass finishes
         val wm = androidx.work.WorkManager.getInstance(this)
         for (name in listOf(Scheduler.RUN, Scheduler.AI)) wm.getWorkInfosForUniqueWorkLiveData(name).observe(this) { infos ->
-            if (infos.isNotEmpty() && infos.all { it.state.isFinished }) { if (tab == TAB_SORT) render() }
+            if (infos.isNotEmpty() && infos.all { it.state.isFinished }) { lastScan = null; if (tab == TAB_SORT) render() }
             else if (infos.any { it.state == androidx.work.WorkInfo.State.RUNNING }) statusView?.text = "Working… (see the notification for progress)"
         }
     }
@@ -53,7 +53,7 @@ class MainActivity : AppCompatActivity() {
         shell.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         val nav = BottomNavigationView(this)
         nav.menu.add(0, TAB_SORT, 0, "Sort").setIcon(R.drawable.ic_tab_sort)
-        nav.menu.add(0, TAB_CLEAN, 1, "Clean & Ad Shield").setIcon(R.drawable.ic_tab_shield)
+        nav.menu.add(0, TAB_CLEAN, 1, "Clean").setIcon(R.drawable.ic_tab_shield)
         nav.menu.add(0, TAB_SYSTEM, 2, "System").setIcon(R.drawable.ic_tab_system)
         nav.labelVisibilityMode = com.google.android.material.navigation.NavigationBarView.LABEL_VISIBILITY_LABELED
         nav.setOnItemSelectedListener { tab = it.itemId; render(); true }
@@ -88,52 +88,139 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderSort(ui: Ui) {
-        val pr = Prefs(this); val loc = Locations(FileOps.root.absolutePath)
-        title = Identity.agentName(this)
-        ui.caption("ShotSort · Sort")
-        ui.title(Identity.agentName(this))
-        if (!hasAllFiles()) ui.card {
-            h("Allow storage access")
-            p(StorageAccess.explanation())
-            button(StorageAccess.buttonLabel()) { StorageAccess.requestStorageAccess(this@MainActivity) }
-        }
-        lateinit var status: TextView
-        ui.card {
-            h("Last run")
-            status = p(pr.lastRunSummary); statusView = status
-            p("Mode: ${if (pr.moveFiles) "Move" else "Copy"} · AI: ${when { !pr.aiAllowed -> "off (offline only)"; pr.aiMode == "ask" -> "ask after runs"; else -> "automatic after runs" }} · Schedule: ${pr.schedule.describe()}", 12f)
-            button("Sort now") { if (!hasAllFiles()) toast("Allow storage access first.") else { Scheduler.runNow(this@MainActivity); toast("Sorting started — you'll get a notification with the summary.") } }
-        }
-        ui.card {
-            h("Unclear items")
-            val countView = p("Counting…")
-            val btn = button("Ask Gemini about the unclear items", outlined = true) {
-                if (!pr.aiAllowed) { toast("Add your Gemini key and allow AI in Settings first."); return@button }
-                Scheduler.aiNow(this@MainActivity); toast("Gemini pass started.")
+        val pr = Prefs(this)
+        title = "ShotSort"
+        ui.title("ShotSort")
+        if (!hasAllFiles()) {
+            ui.card {
+                h("Allow storage access")
+                p(StorageAccess.explanation())
+                button(StorageAccess.buttonLabel()) { StorageAccess.requestStorageAccess(this@MainActivity) }
             }
-            lifecycleScope.launch {
-                val n = withContext(Dispatchers.IO) { try { Engine(this@MainActivity).unclearCount() } catch (e: Exception) { 0 } }
-                countView.text = if (n == 0) "Nothing waiting." else "$n item(s) wait in sorted/Unclear. ${if (pr.aiAllowed) "" else "AI is off, so they stay for you to sort by hand."}"
-                btn.isEnabled = n > 0
+            navButtons(ui)
+            return
+        }
+        val scan = lastScan
+        if (!pr.firstFlowDone && scan == null) {
+            ui.card {
+                h("Welcome to ShotSort")
+                p("ShotSort scans your screenshots and photos, then sorts them into topic folders. Nothing is moved until you agree.")
+                button("Scan now") { doScan() }
+            }
+        } else if (scan == null) {
+            ui.card {
+                h("Checking for new images…")
+                statusView = ui.p(shortSummary(pr))
+            }
+            doScan()
+        } else if (!pr.firstFlowDone) {
+            ui.card {
+                h("Scan summary")
+                stats(ui, scan)
+            }
+            ui.card {
+                h("Sort these ${scan.newImages} new image(s)?")
+                p("Every new image is sorted in one run. There is no limit per run.", 12f)
+                button("Sort all new images") { pr.firstFlowDone = true; pr.markStart(); startSort() }
+                button("Not now", outlined = true) { pr.firstFlowDone = true; pr.markStart(); render() }
+            }
+        } else {
+            ui.card {
+                h("Already sorted: ${scan.alreadySorted}   ·   New: ${scan.newImages}")
+                statusView = p(shortSummary(pr))
+                if (scan.newImages > 0) button("Sort ${scan.newImages} new image(s)") { startSort() }
+                else p("Nothing new to sort.", 13f)
+                button("Scan again", outlined = true) { lastScan = null; render() }
+            }
+            ui.card {
+                h("Storage overview")
+                stats(ui, scan)
+            }
+            val unsorted = scan.byTopic["Unclear"] ?: 0
+            if (unsorted > 0) ui.card {
+                h("Unsorted: $unsorted")
+                if (pr.aiKeyReady) {
+                    p("An AI key is connected. It can read the unsorted items and sort them.", 13f)
+                    button("Sort unsorted items with AI") { Scheduler.aiNow(this@MainActivity); toast("AI pass started.") }
+                } else {
+                    p("Connect a free Gemini API key so AI can read and sort these items.", 13f)
+                    button("Connect a free Gemini key") { startActivity(Intent(this@MainActivity, AiSetupActivity::class.java)) }
+                }
             }
         }
-        if (pr.whatsappEnabled || Store(this).held().isNotEmpty()) ui.card {
-            val held = Store(this@MainActivity).held()
-            h("WhatsApp duplicates")
-            p("${held.size} older copies wait for your approval.")
-            button("Review and approve", outlined = true) { startActivity(Intent(this@MainActivity, DuplicatesActivity::class.java)) }
+        navButtons(ui)
+    }
+
+    /** Two outlined buttons side by side, each half the width. */
+    private fun halfRow(ui: Ui, a: String, onA: () -> Unit, b: String, onB: () -> Unit) {
+        val rowL = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun mk(t: String, f: () -> Unit) = com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = t; isAllCaps = false; setOnClickListener { f() }
         }
-        ui.card {
-            h("Reports")
-            p("Kept in ${loc.rel(loc.reportDir)}")
-            button("Open Sorting Report.xlsx", outlined = true) { open(loc.xlsx, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") }
-            button("Open today's activity log", outlined = true) { open(loc.dailyLog(ReportWriter.today()), "application/vnd.openxmlformats-officedocument.wordprocessingml.document") }
-            button("Rebuild reports now", outlined = true) { lifecycleScope.launch {
-                val pb = withContext(Dispatchers.IO) { ReportWriter(this@MainActivity).writeAll() }
-                toast(if (pb.isEmpty()) "Reports updated." else pb.joinToString("\n")) } }
+        rowL.addView(mk(a, onA), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = ui.dp(4) })
+        rowL.addView(mk(b, onB), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = ui.dp(4) })
+        ui.root.addView(rowL, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+
+    private fun stats(ui: Ui, s: Scan.Result) {
+        ui.kv("Images in scan folders", s.images.toString())
+        ui.kv("Already sorted", s.alreadySorted.toString())
+        ui.kv("New (not sorted yet)", s.newImages.toString())
+        ui.kv("Documents", s.documents.toString())
+        ui.kv("Videos", s.videos.toString())
+        ui.kv("Audio", s.audio.toString())
+        ui.kv("Archives", s.archives.toString())
+        ui.kv("Installer files", s.installers.toString())
+        if (s.byTopic.isNotEmpty()) {
+            ui.p("Sorted by topic", 12f)
+            s.byTopic.entries.sortedByDescending { it.value }.forEach { ui.kv(if (it.key == "Unclear") "Unsorted (Unclear)" else it.key.replace('_', ' '), it.value.toString()) }
         }
-        ui.button("Settings") { startActivity(Intent(this, SettingsActivity::class.java)) }
-        ui.button("Help — where are my files?", outlined = true) { startActivity(Intent(this, HelpActivity::class.java)) }
+    }
+
+    private fun navButtons(ui: Ui) {
+        halfRow(ui, "Notifications", { startActivity(Intent(this@MainActivity, HistoryActivity::class.java).putExtra("mode", "notifications")) },
+            "Log", { startActivity(Intent(this@MainActivity, HistoryActivity::class.java).putExtra("mode", "log")) })
+        halfRow(ui, "Reports", { reportsMenu() }, "Settings", { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) })
+    }
+
+    private fun reportsMenu() {
+        val loc = Locations(FileOps.root.absolutePath)
+        MaterialAlertDialogBuilder(this).setTitle("Reports").setItems(arrayOf("Open Sorting Report.xlsx", "Open today's activity log", "Rebuild reports", "Help")) { _, w ->
+            when (w) {
+                0 -> open(loc.xlsx, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                1 -> open(loc.dailyLog(ReportWriter.today()), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+                3 -> startActivity(Intent(this, HelpActivity::class.java))
+                else -> lifecycleScope.launch {
+                    val pb = withContext(Dispatchers.IO) { ReportWriter(this@MainActivity).writeAll() }
+                    toast(if (pb.isEmpty()) "Reports updated." else pb.joinToString("\n")) }
+            }
+        }.show()
+    }
+
+    private fun doScan() {
+        lifecycleScope.launch {
+            val s = withContext(Dispatchers.IO) { try { Scan.run(this@MainActivity) } catch (e: Exception) { null } }
+            lastScan = s
+            if (s != null) {
+                Prefs(this@MainActivity).markStart()
+                Store(this@MainActivity).addLedger("Scan", sorted = s.alreadySorted, unsorted = s.newImages, note = "${s.images} images, ${s.documents} documents")
+            }
+            if (tab == TAB_SORT) render()
+        }
+    }
+
+    private fun startSort() {
+        Scheduler.runNow(this)
+        toast("Sorting started. Every new image is included.")
+        statusView?.text = "Sorting…"
+    }
+
+    /** One or two lines: the first line of the last summary plus when it ran. */
+    private fun shortSummary(pr: Prefs): String {
+        if (pr.lastRunMs == 0L) return "Not run yet."
+        val first = pr.lastRunSummary.lineSequence().firstOrNull { it.isNotBlank() } ?: "Last run finished."
+        val when_ = java.text.SimpleDateFormat("d MMM, h:mm a", java.util.Locale.getDefault()).format(java.util.Date(pr.lastRunMs))
+        return "Last run ($when_): $first"
     }
 
     private fun open(path: String, mime: String) {
@@ -147,5 +234,5 @@ class MainActivity : AppCompatActivity() {
 
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
 
-    companion object { const val TAB_SORT = 1; const val TAB_CLEAN = 2; const val TAB_SYSTEM = 3 }
+    companion object { var lastScan: Scan.Result? = null; const val TAB_SORT = 1; const val TAB_CLEAN = 2; const val TAB_SYSTEM = 3 }
 }

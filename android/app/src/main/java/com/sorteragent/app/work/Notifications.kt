@@ -20,6 +20,7 @@ object Notifications {
     const val CH_PROGRESS = "progress"
     const val ID_PROGRESS = 1002
     const val ID_DONE = 1003
+    private const val ID_DONE_BASE = 20000
     const val ID_ASK_AI = 1004
 
     fun createChannels(ctx: Context) {
@@ -31,16 +32,20 @@ object Notifications {
     fun canPost(ctx: Context) = Build.VERSION.SDK_INT < 33 ||
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    private fun open(ctx: Context) = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+    /** Tapping a summary opens the run history, so earlier summaries can still be read. */
+    private fun open(ctx: Context) = PendingIntent.getActivity(ctx, 0, Intent(ctx, com.sorteragent.app.ui.HistoryActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
 
     fun progress(ctx: Context, text: String, cur: Int, max: Int) =
         NotificationCompat.Builder(ctx, CH_PROGRESS).setSmallIcon(R.drawable.ic_notify)
             .setContentTitle(Identity.agentName(ctx)).setContentText(text).setOngoing(true).setOnlyAlertOnce(true)
             .setProgress(max, cur, max == 0).build()
 
+    /** Each summary gets its own id, so a new run does not replace an earlier summary still in the shade. */
+    private fun nextDoneId() = ID_DONE_BASE + ((System.currentTimeMillis() / 1000) % 100000).toInt()
+
     fun done(ctx: Context, title: String, text: String) {
         if (!canPost(ctx)) return
-        NotificationManagerCompat.from(ctx).notify(ID_DONE, NotificationCompat.Builder(ctx, CH_RESULT)
+        NotificationManagerCompat.from(ctx).notify(nextDoneId(), NotificationCompat.Builder(ctx, CH_RESULT)
             .setSmallIcon(R.drawable.ic_notify).setContentTitle(title).setContentText(text.lineSequence().first())
             .setStyle(NotificationCompat.BigTextStyle().bigText(text)).setContentIntent(open(ctx)).setAutoCancel(true).build())
     }

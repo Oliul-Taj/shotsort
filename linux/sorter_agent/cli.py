@@ -128,7 +128,7 @@ def main(argv=None):
     for n, h in [("setup", "first-run onboarding"), ("settings", "change any option"), ("ai", "pass 2: ask Gemini about unclear items now"),
                  ("duplicates", "review/approve WhatsApp duplicates"), ("schedule", "apply the schedule from settings"),
                  ("report", "rebuild the reports now"), ("where", "show where files and reports are kept"),
-                 ("status", "show settings and engines"), ("help", "how it works")]:
+                 ("status", "show settings and engines"), ("history", "list past run summaries"), ("help", "how it works")]:
         sub.add_parser(n, help=h)
     a = ap.parse_args(argv)
     cfg, store = config.load(), config.Store()
@@ -150,6 +150,22 @@ def main(argv=None):
               f"Schedule: {cfg.sched.describe()} · WhatsApp: {'on' if cfg.whatsapp_enabled else 'off'}\n"
               f"OCR engine: {vision.ocr_backend(cfg.ocr_backend)} · CLIP: {'yes' if vision.CLIP_PY.exists() and cfg.use_clip else 'no'}\n"
               f"Config: {config.CONFIG_DIR / 'config.json'} · State: {config.STATE_DIR}")
+        return 0
+    if a.cmd == "history":
+        import json, time
+        hf = config.STATE_DIR / "history.jsonl"
+        rows = []
+        if hf.exists():
+            for line in hf.read_text(encoding="utf-8").splitlines():
+                try: rows.append(json.loads(line))
+                except Exception: pass
+        if not rows:
+            print("No runs saved yet.")
+        for r in reversed(rows[-50:]):
+            print(time.strftime("%Y-%m-%d %H:%M", time.localtime(r["t"] / 1000)), "·", r.get("title", ""))
+            for l in str(r.get("text", "")).splitlines():
+                print("    " + l)
+            print()
         return 0
     if a.cmd == "schedule":
         print(systemd.apply(cfg)); return 0

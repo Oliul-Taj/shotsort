@@ -1,5 +1,6 @@
 """The run: pass 1 (offline) → pass 2 (Gemini, optional, only after pass 1) → WhatsApp duplicates → reports → notification."""
 from __future__ import annotations
+import sys
 
 import datetime as _dt
 import hashlib
@@ -70,9 +71,12 @@ def pass1(cfg: Config, store: Store, trigger: str, progress=None):
             continue
         for f in d.iterdir():
             if f.is_file() and f.suffix.lower() in IMG_EXT and not f.name.startswith(".") and _key(f) not in processed:
+                if sys.platform == "darwin" and folder.strip("/") == "Desktop" and not f.name.lower().startswith(("screenshot", "screen shot")):
+                    continue  # on macOS the Desktop holds other files too; only screenshots are sorted there
                 cands.append((folder, f))
     cands.sort(key=lambda t: shot_time_ms(t[1]))
-    batch = cands[: cfg.batch_limit]
+    # v2.1: one run sorts every unsorted image. The old per-run cap (batch_limit) left the rest for a later run.
+    batch = cands
     clf = Classifier.default()
     people = vision.people_scores([str(f) for _, f in batch], cfg.use_clip)
     new_items = []
@@ -280,7 +284,17 @@ def restore(cfg: Config, store: Store, holds: list, day: str) -> int:
 
 
 def notify(cfg: Config, title: str, body: str):
-    if not cfg.notify or not shutil.which("notify-send"):
+    if not cfg.notify:
+        return
+    if sys.platform == "darwin":
+        # macOS: Notification Center through osascript. The text is passed as arguments, so quotes are safe.
+        try:
+            subprocess.run(["osascript", "-e", "on run argv", "-e", "display notification (item 2 of argv) with title (item 1 of argv)",
+                            "-e", "end run", title, body[:500]], timeout=10, capture_output=True)
+        except Exception:  # noqa
+            pass
+        return
+    if not shutil.which("notify-send"):
         return
     env = dict(os.environ)
     env.setdefault("DBUS_SESSION_BUS_ADDRESS", f"unix:path=/run/user/{os.getuid()}/bus")
@@ -299,6 +313,15 @@ def finish(cfg: Config, store: Store, day: str, title: str, lines: list) -> str:
         problems = [f"Reports failed: {e}"]
     loc = Locations(cfg.root)
     text = "\n".join(lines + problems + [f"Report: {loc.xlsx}", f"Today's log: {loc.daily_log(day)}"])
+    try:
+        import json, time
+        from .config import STATE_DIR
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        hf = STATE_DIR / "history.jsonl"
+        with open(hf, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"t": int(time.time() * 1000), "title": title, "text": text}, ensure_ascii=False) + "\n")
+    except Exception:  # noqa  history is best-effort and never blocks a run
+        pass
     notify(cfg, title, text)
     return text
 

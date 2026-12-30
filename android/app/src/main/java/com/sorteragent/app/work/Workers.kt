@@ -33,6 +33,15 @@ object Scheduler {
         WorkManager.getInstance(ctx).enqueueUniqueWork(RUN, ExistingWorkPolicy.KEEP, req)
     }
 
+    /**
+     * Chains the next batch after the current run. APPEND_OR_REPLACE is required here: this is called from inside
+     * the running worker, and KEEP would see that unfinished work and silently drop the continuation.
+     */
+    fun continueRun(ctx: Context) {
+        val req = OneTimeWorkRequestBuilder<RunWorker>().setInputData(workDataOf("trigger" to "Continue")).build()
+        WorkManager.getInstance(ctx).enqueueUniqueWork(RUN, ExistingWorkPolicy.APPEND_OR_REPLACE, req)
+    }
+
     fun aiNow(ctx: Context) {
         val req = OneTimeWorkRequestBuilder<AiWorker>().setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
         WorkManager.getInstance(ctx).enqueueUniqueWork(AI, ExistingWorkPolicy.KEEP, req)
@@ -57,6 +66,7 @@ abstract class BaseWorker(ctx: Context, params: WorkerParameters) : CoroutineWor
         val loc = ReportWriter(applicationContext).loc
         val text = (lines + problems + "Report: ${loc.rel(loc.xlsx)}" + "Today's log: ${loc.rel(loc.dailyLog(day))}").joinToString("\n")
         Prefs(applicationContext).apply { lastRunMs = System.currentTimeMillis(); lastRunSummary = text }
+        try { Store(applicationContext).addHistory(title, text) } catch (_: Exception) {}
         Notifications.done(applicationContext, title, text)
     }
 }
@@ -74,6 +84,8 @@ class RunWorker(ctx: Context, params: WorkerParameters) : BaseWorker(ctx, params
                 p1 = Engine(ctx).pass1(trigger, throttled("Reading image"))
                 store.addRun(day, p1.record)
                 val r = p1.record
+                store.addLedger("Sort ($trigger)", sorted = r.sortedByFolder.values.sum() - r.unclearQueued, unsorted = r.unclearQueued,
+                    note = "scanned " + r.scannedByFolder.values.sum() + ", left in place " + r.leftInPlace + (if (r.errors.isNotEmpty()) ", errors " + r.errors.size else ""))
                 lines.add("Scanned ${r.scannedByFolder.values.sum()}, sorted ${r.sortedByFolder.values.sum()} (${r.mode.lowercase()}), " +
                     "left ${r.leftInPlace} in place, ${r.unclearQueued} to Unclear" + if (r.errors.isNotEmpty()) ", ${r.errors.size} error(s)" else "")
             } catch (e: Throwable) { store.addRun(day, failRecord(trigger, "Offline sorting", e)); lines.add("Offline sorting stopped: ${e.message}") }
@@ -95,7 +107,7 @@ class RunWorker(ctx: Context, params: WorkerParameters) : BaseWorker(ctx, params
                 lines.add("WhatsApp: ${r.duplicatesHeld} exact duplicate(s) (${Duplicates.human(r.duplicateBytes)}) moved to holding — approve the list to delete.")
             } catch (e: Throwable) { store.addRun(day, failRecord(trigger, "WhatsApp duplicate check", e)); lines.add("WhatsApp check failed: ${e.message}") }
 
-            if (p1 != null && p1.remaining > 0) { lines.add("${p1.remaining} more image(s) continue in the next batch."); Scheduler.runNow(ctx, "Continue") }
+            if (p1 != null && p1.remaining > 0) { lines.add("${p1.remaining} more image(s) continue in the next batch."); Scheduler.continueRun(ctx) }
         } finally {
             finish(day, "${Identity.agentName(ctx)}: run finished", lines)
             if (inputData.getBoolean("resched", false)) Scheduler.apply(ctx)
@@ -111,6 +123,7 @@ class AiWorker(ctx: Context, params: WorkerParameters) : BaseWorker(ctx, params)
         try {
             val r = AiPass(ctx).run("Pass 2 (Gemini)", throttled("Asking Gemini about item"))
             Store(ctx).addRun(day, r)
+            Store(ctx).addLedger("AI pass", sorted = r.aiResolved, unsorted = Engine(ctx).unclearCount())
             lines.add("Gemini clarified ${r.aiResolved} unclear item(s) and the report rows were updated." + r.notes.joinToString(" ", " "))
             if (r.errors.isNotEmpty()) lines.add("${r.errors.size} problem(s): ${r.errors.first()}")
         } catch (e: Throwable) { Store(ctx).addRun(day, failRecord("Pass 2 (Gemini)", "Gemini pass", e)); lines.add("Gemini pass failed: ${e.message}") }

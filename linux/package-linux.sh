@@ -2,7 +2,7 @@
 # Builds the ready-to-run Linux bundle: ShotSort-v<ver>-linux.tar.gz
 #   bash linux/package-linux.sh [VERSION] [OUT_DIR]
 set -euo pipefail
-VER="${1:-2.0.0}"; OUT="${2:-dist}"
+VER="${1:-2.1.0}"; OUT="${2:-dist}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 NAME="ShotSort-v${VER}-linux"
 case "$OUT" in /*) DEST="$OUT" ;; *) DEST="$ROOT/$OUT" ;; esac

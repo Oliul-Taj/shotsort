@@ -1,6 +1,7 @@
 """Offline text reading and people detection, using whatever is available (all optional, no sudo):
    OCR: RapidOCR (pip, in the venv) → Tesseract CLI → none.   People: CLIP (~/.local/share/sorter-agent/clipenv) → OpenCV faces → none."""
 from __future__ import annotations
+import sys
 
 import json
 import os
@@ -48,6 +49,10 @@ def read_text(path: str, backend: str) -> str:
         return r.stdout
     return ""
 
+
+# macOS: Homebrew installs tesseract in /opt/homebrew/bin (Apple silicon) or /usr/local/bin (Intel).
+if sys.platform == "darwin":
+    os.environ["PATH"] = os.environ.get("PATH", "") + ":/opt/homebrew/bin:/usr/local/bin"
 
 CLIP_PY = Path.home() / ".local/share/sorter-agent/clipenv/bin/python"
 _CLIP_SCRIPT = r'''

@@ -17,7 +17,7 @@
   A CSV report is written to  Documents\ShotSort Reports\ .
 #>
 $ErrorActionPreference = 'Stop'
-$ShotSortVersion = '2.0.0'
+$ShotSortVersion = '2.1.0'
 
 # ---------- arguments (accept -DryRun and --dry-run styles) ----------
 $DryRun = $false; $Sort = $false; $Move = $false; $Clean = $false; $Recurse = $false; $NoPrompt = $false

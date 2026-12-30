@@ -32,7 +32,7 @@ class Prefs(ctx: Context) {
     /** Advanced/testing only (not shown in the UI): API base URL. */
     val geminiBase: String get() = s("geminiBase", Gemini.DEFAULT_BASE)
     var aiMaxPerRun: Int get() = sp.getInt("aiMax", 60); set(v) = sp.edit().putInt("aiMax", v.coerceIn(1, 500)).apply()
-    val aiAllowed get() = aiMode != "off" && geminiKey.isNotBlank()
+    val aiAllowed get() = aiMode != "off" && aiKeyReady
 
     var schedule: ScheduleSpec get() = ScheduleSpec.decode(sp.getString("schedule", null)); set(v) = put("schedule", v.encode())
 
@@ -44,6 +44,22 @@ class Prefs(ctx: Context) {
 
     var lastRunMs: Long get() = sp.getLong("lastRun", 0); set(v) = sp.edit().putLong("lastRun", v).apply()
     var lastRunSummary: String get() = s("lastSummary", "Not run yet."); set(v) = put("lastSummary", v)
+
+    /** "system" (follow the phone), "light" or "dark". */
+    var themeMode: String get() = s("theme", "system"); set(v) = put("theme", v)
+    /** First-run flow finished (scan shown and the user chose to sort or not). */
+    var firstFlowDone: Boolean get() = b("firstFlow", false); set(v) = putB("firstFlow", v)
+    /** Date of the first scan/sort, shown as "Operating since". */
+    var operatingSince: Long get() = sp.getLong("since", 0); set(v) = sp.edit().putLong("since", v).apply()
+    fun markStart() { if (operatingSince == 0L) operatingSince = System.currentTimeMillis() }
+
+    /** AI provider for unsorted items: "gemini" or "custom" (any OpenAI-compatible endpoint). */
+    var aiProvider: String get() = s("aiProvider", "gemini"); set(v) = put("aiProvider", v)
+    var customBase: String get() = s("customBase", ""); set(v) = put("customBase", v.trim().trimEnd('/'))
+    var customKey: String get() = s("customKey", ""); set(v) = put("customKey", v.trim())
+    var customModel: String get() = s("customModel", ""); set(v) = put("customModel", v.trim())
+    val customReady get() = customBase.startsWith("https://") && customKey.isNotBlank() && customModel.isNotBlank()
+    val aiKeyReady get() = if (aiProvider == "custom") customReady else geminiKey.isNotBlank()
 
     fun lines(s: String) = s.lines().map { it.trim().trim('/') }.filter { it.isNotEmpty() && !it.contains("..") && !it.startsWith("#") }
     fun allSourceFolders(): List<String> = lines(screenshotFolders) + if (scanCamera) lines(cameraFolders) else emptyList()

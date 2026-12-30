@@ -1,0 +1,79 @@
+name: Test macOS desktop sorter
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show macOS, bash and Python versions
+        run: |
+          sw_vers
+          bash --version | head -n 1
+          python3 --version
+
+      - name: Syntax check shell scripts
+        run: |
+          bash -n linux/install.sh
+          bash -n linux/uninstall.sh
+          bash -n linux/package-linux.sh
+
+      - name: Unit tests
+        run: cd linux && python3 -m unittest discover -s tests -v
+
+      - name: Install (no OCR download, no setup questions)
+        run: bash linux/install.sh --no-ocr --no-setup </dev/null
+
+      - name: Default folders on macOS include the Desktop
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          sorter-agent --version
+          python3 -c "import sys; sys.path.insert(0, '$HOME/.local/share/sorter-agent'); from sorter_agent import config; f = config.default_screenshot_folders(); print(f); assert 'Desktop' in f"
+
+      - name: Sort screenshots from the Desktop (more than 400)
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          python3 -m pip install -q --disable-pip-version-check pillow
+          mkdir -p "$HOME/Desktop"
+          python3 - <<'PY'
+          import os
+          from PIL import Image, ImageDraw
+          d = os.path.expanduser("~/Desktop")
+          for i in range(420):
+              im = Image.new("RGB", (400, 240), "white")
+              ImageDraw.Draw(im).text((20, 20), f"python code def main import numpy test {i}", fill="black")
+              im.save(os.path.join(d, f"Screenshot 2026-06-01 at 10.{i // 60:02d}.{i % 60:02d}.png"))
+          Image.new("RGB", (50, 50), "red").save(os.path.join(d, "holiday.png"))
+          PY
+          sorter-agent status
+          sorter-agent run </dev/null | tee run.txt
+          grep -q 'Scanned 420' run.txt
+          test -f "$HOME/Desktop/holiday.png"
+          n=$(find "$HOME/Desktop/sorted" -type f | wc -l | tr -d ' ')
+          echo "sorted files: $n"
+          test "$n" = "420"
+          sorter-agent history | head -5
+          test -f "$HOME/Documents/Sorter Report/Sorting Report.xlsx"
+
+      - name: Schedule writes a launchd agent
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          python3 - <<'PY'
+          import sys, os
+          sys.path.insert(0, os.path.expanduser("~/.local/share/sorter-agent"))
+          from sorter_agent import config, systemd
+          c = config.load()
+          c.schedule = dict(c.schedule, enabled=True)
+          print(systemd.apply(c))
+          PY
+          test -f "$HOME/Library/LaunchAgents/com.shotsort.sorter-agent.plist"
+          plutil -lint "$HOME/Library/LaunchAgents/com.shotsort.sorter-agent.plist"

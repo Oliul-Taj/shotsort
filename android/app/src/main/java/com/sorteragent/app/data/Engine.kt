@@ -68,7 +68,10 @@ class Engine(private val ctx: Context) {
             }
         }
         cands.sortBy { shotTime(it.second) }
-        val batch = cands.take(prefs.batchLimit)
+        // v2.1: no per-run cap. Earlier versions stopped at prefs.batchLimit (400 by default) and relied on the
+        // worker chaining a "Continue" run, which WorkManager dropped (KEEP policy while the run was still active),
+        // so the remaining images were never sorted. Every unsorted image is processed in this run.
+        val batch = cands
         val classifier = store.classifier()
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         val faces = FaceDetection.getClient(FaceDetectorOptions.Builder().setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)

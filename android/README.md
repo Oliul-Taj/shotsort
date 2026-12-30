@@ -1,4 +1,4 @@
-# Sorter Agent for Android (v2.0.0)
+# Sorter Agent for Android (v2.1.0)
 
 Package `com.sorteragent.app`, **Android 10+ (minSdk 29, API 29)**, compileSdk/targetSdk 36. Storage: runtime READ/WRITE prompt on Android 10, All files access on Android 11+; see [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md#5-android-version-adaptability-android-1016). The release APK is built for **arm64-v8a**, which covers practically all modern Android phones.
 
@@ -15,7 +15,7 @@ It names itself **"<your name> - <device name> Sorter Agent"**:
 3. Grant **All files access** when the app asks (Settings → Apps → Special app access → All files access). It needs this to read screenshots and camera folders and to write `Documents/Sorter Report`.
 4. Allow notifications so you get the run summary.
 
-Sorter Agent installs like any other app. **It never uninstalls, disables or touches any other app on your phone** (it has no code for that, see [docs/SAFETY.md](../docs/SAFETY.md)).
+Sorter Agent installs like any other app. **It never uninstalls or clears another app.** Cleaning does not disable apps. The Protection scan disables a user app only after you confirm that finding, and Unblock reverses it (see [docs/SAFETY.md](../docs/SAFETY.md)).
 
 ### MIUI tips (Redmi)
 On MIUI, a scheduled run that is killed in the background still writes the report at the start of the next run. To keep runs from being killed:

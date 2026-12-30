@@ -1,0 +1,6 @@
+$ python3 compare_shotsort.py --shotsort shotsort/linux
+44 labelled images (40 with a topic, 4 unclear)
+tool                              correct  accuracy  time (s)
+ShotSort (offline OCR)              43/44     97.7%     21.35
+organize (type rules)                0/44      0.0%      0.31
+organize (filename keywords)         6/44     13.6%      0.38

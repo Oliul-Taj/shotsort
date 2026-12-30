@@ -1,0 +1,59 @@
+{
+  "ShotSort (offline OCR)": {
+    "correct": 43,
+    "total": 44,
+    "accuracy_pct": 97.7,
+    "per_topic": {
+      "Educational": "4/4",
+      "Tech_Educational": "4/4",
+      "University": "4/4",
+      "Programming": "4/4",
+      "Electronics_Robotics": "4/4",
+      "Jobs_Career": "4/4",
+      "News": "4/4",
+      "Shopping": "4/4",
+      "Finance": "4/4",
+      "Social_Chat": "3/4",
+      "Unclear": "4/4"
+    },
+    "seconds": 21.35
+  },
+  "organize (type rules)": {
+    "correct": 0,
+    "total": 44,
+    "accuracy_pct": 0.0,
+    "per_topic": {
+      "Educational": "0/4",
+      "Tech_Educational": "0/4",
+      "University": "0/4",
+      "Programming": "0/4",
+      "Electronics_Robotics": "0/4",
+      "Jobs_Career": "0/4",
+      "News": "0/4",
+      "Shopping": "0/4",
+      "Finance": "0/4",
+      "Social_Chat": "0/4",
+      "Unclear": "0/4"
+    },
+    "seconds": 0.41
+  },
+  "organize (filename keywords)": {
+    "correct": 6,
+    "total": 44,
+    "accuracy_pct": 13.6,
+    "per_topic": {
+      "Educational": "0/4",
+      "Tech_Educational": "0/4",
+      "University": "0/4",
+      "Programming": "0/4",
+      "Electronics_Robotics": "0/4",
+      "Jobs_Career": "0/4",
+      "News": "0/4",
+      "Shopping": "1/4",
+      "Finance": "0/4",
+      "Social_Chat": "1/4",
+      "Unclear": "4/4"
+    },
+    "seconds": 0.33
+  }
+}

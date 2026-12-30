@@ -27,7 +27,7 @@ class AiPass(private val ctx: Context) {
 
     /** Why pass 2 cannot run right now, or null if it can. */
     fun blocker(): String? = when {
-        prefs.geminiKey.isBlank() -> "Gemini pass skipped: no API key set (Settings → AI). Unclear items stay in sorted/Unclear."
+        !prefs.aiKeyReady -> "AI pass skipped: no API key set. Unclear items stay in sorted/Unclear."
         prefs.aiMode == "off" -> "Gemini pass skipped: AI is turned off in Settings."
         !online() -> "Gemini pass skipped: no internet. Unclear items stay queued for next time."
         else -> null
@@ -48,11 +48,13 @@ class AiPass(private val ctx: Context) {
                 val bmp = Engine.decode(File(item.path), 1280) ?: run { errors.add("${item.fileName}: could not open for pass 2"); null } ?: continue
                 val b64 = ByteArrayOutputStream().use { o -> bmp.compress(Bitmap.CompressFormat.JPEG, 80, o); bmp.recycle(); Base64.getEncoder().encodeToString(o.toByteArray()) }
                 val hint = listOfNotNull(item.topic, item.summary).joinToString(" | ")
-                val (code, body) = post(Gemini.endpoint(prefs.geminiModel, prefs.geminiBase), Gemini.requestBody(b64, Classifier.CATEGORIES, hint))
+                val custom = prefs.aiProvider == "custom"
+                val (code, body) = if (custom) post(prefs.customBase + "/chat/completions", OpenAiCompat.requestBody(prefs.customModel, b64, Classifier.CATEGORIES, hint), prefs.customKey, true)
+                    else post(Gemini.endpoint(prefs.geminiModel, prefs.geminiBase), Gemini.requestBody(b64, Classifier.CATEGORIES, hint), prefs.geminiKey, false)
                 if (code == 401 || code == 403) { errors.add("Gemini rejected the API key (HTTP $code). Pass 2 stopped."); break }
                 if (code == 429) { notes.add("Gemini quota/rate limit reached (HTTP 429). Remaining items stay queued."); break }
                 if (code !in 200..299) { errors.add("${item.fileName}: Gemini HTTP $code"); continue }
-                val r = Gemini.parse(body, Classifier.CATEGORIES) ?: run { errors.add("${item.fileName}: Gemini reply not understood"); null } ?: continue
+                val r = Gemini.parse(if (custom) OpenAiCompat.toGeminiShape(body) else body, Classifier.CATEGORIES) ?: run { errors.add("${item.fileName}: Gemini reply not understood"); null } ?: continue
                 val dest = File(loc.sortedDir(item.sourceFolder, r.category))
                 val target = FileOps.move(ctx, File(item.path), dest)   // moves OUR copy out of sorted/Unclear
                 if (target == null) { errors.add("${item.fileName}: could not move to ${FileOps.rel(dest)}"); continue }
@@ -68,11 +70,11 @@ class AiPass(private val ctx: Context) {
             sortedTo, 0, 0, 0, updated.size, 0, 0, 0, 0, emptyList(), errors, notes)
     }
 
-    private fun post(url: String, json: String): Pair<Int, String> {
+    private fun post(url: String, json: String, key: String, bearer: Boolean): Pair<Int, String> {
         val c = URL(url).openConnection() as HttpURLConnection
         try {
             c.requestMethod = "POST"; c.connectTimeout = 20000; c.readTimeout = 60000; c.doOutput = true
-            c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("x-goog-api-key", prefs.geminiKey)
+            c.setRequestProperty("Content-Type", "application/json"); if (bearer) c.setRequestProperty("Authorization", "Bearer $key") else c.setRequestProperty("x-goog-api-key", key)
             c.outputStream.use { it.write(json.toByteArray()) }
             val code = c.responseCode
             val body = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
