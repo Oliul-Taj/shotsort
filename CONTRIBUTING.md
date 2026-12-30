@@ -7,7 +7,7 @@ Thanks for helping! The `main` branch is protected.
    ```bash
    bash -n cleaner/phone_cleanup.sh && bash cleaner/tests/test_guards.sh
    (cd linux && python3 -m unittest discover -s tests)
-   (cd android && ./gradlew testDebugUnitTest)   # needs JDK 17 + Android SDK 34
+   (cd android && ./gradlew testDebugUnitTest)   # needs JDK 17 + Android SDK 36
    ```
 3. Open a **Pull Request** into `main`. At least **one approving review** is required before merge; new commits after approval need re-approval.
 4. Keep PRs focused and describe what changed and why.

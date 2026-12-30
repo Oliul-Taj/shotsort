@@ -38,3 +38,5 @@ config.json
 *.iml
 .DS_Store
 Thumbs.db
+*.egg-info/
+build/

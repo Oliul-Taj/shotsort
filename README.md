@@ -48,7 +48,7 @@ All files: [Releases](https://github.com/Oliul-Taj/shotsort/releases) · verify 
 
 ## macOS
 
-The Linux sorter is plain Python and also runs on a Mac from Terminal. **Not yet tested on real Mac hardware**; it was checked on Linux with the macOS paths and platform switched on.
+The Linux sorter is plain Python and also runs on a Mac from Terminal. The macOS tests run on GitHub's `macos-latest` runner on every push.
 
 ```bash
 # 1. Python 3 (from python.org or Homebrew) and, optionally, Tesseract for offline OCR
@@ -92,7 +92,7 @@ Quick start:
 cd linux && ./install.sh        # no sudo; installs to ~/.local
 sorter-agent run
 
-# Android: build it yourself (JDK 17 + Android SDK 34), then install the APK
+# Android: build it yourself (JDK 17 + Android SDK 36), then install the APK
 cd android && ./gradlew assembleDebug
 ```
 

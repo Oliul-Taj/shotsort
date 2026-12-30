@@ -104,3 +104,12 @@ This is optional. `sorter-agent settings` → "Run automatically?" creates a `sy
 
 ## Tests
 `cd ~/.local/share/sorter-agent && python3 -m unittest discover -s tests`. The end-to-end test needs tesseract or RapidOCR; without either it is skipped.
+
+## Python dependencies
+
+The sorter itself uses only the Python standard library. Optional packages are declared in [`pyproject.toml`](pyproject.toml):
+
+- `pip install ".[ocr]"` installs RapidOCR and Pillow for offline OCR.
+- `pip install ".[clip]"` installs torch, transformers and Pillow for the optional CLIP classifier.
+
+`install.sh` installs RapidOCR and Pillow into a private environment unless you pass `--no-ocr`.

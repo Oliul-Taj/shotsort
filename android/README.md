@@ -84,7 +84,7 @@ Never-touch list: banking and private folders are never opened. Defaults include
 * **Where files are**
 
 ## Build from source
-Requires JDK 17+ and Android SDK 34.
+Requires JDK 17+ and Android SDK 36.
 ```
 ./gradlew testDebugUnitTest          # unit tests; sample reports are written to app/build/test-sample/
 ./gradlew assembleRelease            # app/build/outputs/apk/release/app-arm64-v8a-release.apk

@@ -2,11 +2,8 @@
 from __future__ import annotations
 
 import argparse
-import os
-import subprocess
 import sys
 from dataclasses import asdict
-from pathlib import Path
 
 from . import __version__, config, engine, reports, systemd, vision
 from .core import DAY_NAMES, DEFAULT_EXCLUSIONS, human
