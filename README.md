@@ -7,6 +7,14 @@
 
 ShotSort is a set of small tools I wrote in December 2026 because my phone and laptop were full of screenshots, photos of notes and old downloads mixed together. The Android app reads each screenshot with on-device OCR and moves it into a topic folder, and it keeps an Excel catalog and a daily Word log of what it moved. The Windows and Linux versions sort Screenshots, Pictures, Documents and Downloads into dated category folders. A separate cleaner clears caches and leftover files without uninstalling or disabling any app. Everything runs locally unless you add your own AI key.
 
+## Status and comparison
+
+- **Status:** Live release [`v2.0.0`](https://github.com/Oliul-Taj/shotsort/releases/tag/v2.0.0) (Android APK, Windows, and Linux packages verified on GitHub Releases); runs 100% locally with no hosted cloud service.
+- **Collaboration:** Collaboration is invited — open an issue or pull request, or reach out via my [GitHub profile](https://github.com/Oliul-Taj).
+- **Comparison:** Unlike cloud-backed [Google Photos](https://photos.google.com/), manual [Files by Google](https://files.google.com/), or rule-only desktop sorters like [organize](https://github.com/tfeldmann/organize), ShotSort combines local English/Bangla OCR keyword classification, session grouping, Excel/Word cataloging, and a guarded cache cleaner across Android, Windows, and Linux.
+- **Measured benchmark:** Running `linux/sorter_agent/core.py` (`Classifier.classify`) on mixed English and Bangla OCR snippets via [`benchmarks/bench_classifier.py`](benchmarks/bench_classifier.py) classifies 5,000 items in 3,071.10 ms (1.63k items/s, 0.61 ms/item) completely offline.
+
+![ShotSort local classifier benchmark](assets/benchmark-classifier.png)
 
 ## Quick Download (v2.0.0)
 
