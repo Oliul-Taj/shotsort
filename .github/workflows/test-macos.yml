@@ -42,7 +42,7 @@ jobs:
       - name: Sort screenshots from the Desktop (more than 400)
         run: |
           export PATH="$HOME/.local/bin:$PATH"
-          python3 -m pip install -q --disable-pip-version-check pillow
+          python3 -m pip install -q --disable-pip-version-check --user --break-system-packages pillow
           mkdir -p "$HOME/Desktop"
           python3 - <<'PY'
           import os
